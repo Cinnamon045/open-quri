@@ -11,6 +11,8 @@ import {
   QuizSessionNotFoundScreen,
   QuizSessionAccessDeniedScreen,
 } from '@/components/screen/quiz/quiz-error-screen'
+import { useReportQuestion } from '@/features/quiz'
+import { materialPageUrl } from '@/lib/materialPageUrl'
 import ErrorFallback from '@/components/ErrorFallback'
 import { useTranslation } from '@/i18n/messages'
 
@@ -27,6 +29,7 @@ function QuizResultDetailContent({
 }: QuizResultDetailContentProps) {
   const navigate = useNavigate()
   const $api = useApi()
+  const reportQuestion = useReportQuestion()
 
   const lectureUrl = `/courses/${courseSlug}/lectures/${lectureSlug}`
   const quizUrl = `/courses/${courseSlug}/lectures/${lectureSlug}/quiz`
@@ -43,6 +46,8 @@ function QuizResultDetailContent({
       onBack={() => navigate(lectureUrl)}
       onRetry={() => navigate(quizUrl)}
       onViewProgress={() => navigate(`/courses/${courseSlug}/progress`)}
+      onOpenSource={(source) => navigate(materialPageUrl(courseSlug, source))}
+      onReportQuestion={reportQuestion}
     />
   )
 }

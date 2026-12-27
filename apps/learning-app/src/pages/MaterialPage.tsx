@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Fragment, Suspense, useCallback, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useViewTransitionNavigate as useNavigate } from '@/lib/useViewTransitionNavigate'
 import { ErrorBoundary } from 'react-error-boundary'
 import { Download, ExternalLink, FolderOpen, ZoomIn, ZoomOut } from 'lucide-react'
@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import ErrorCard from '@/components/ErrorCard'
 import ErrorFallback from '@/components/ErrorFallback'
 import { useApi } from '@/lib/api-context'
+import { parsePageParam } from '@/lib/materialPageUrl'
 import { useLayoutStore } from '@/stores/layoutStore'
 import { useThemeStore } from '@/stores/themeStore'
 import {
@@ -128,7 +129,10 @@ function MaterialContent({ courseSlug, materialId }: { courseSlug: string; mater
   const selected = selectedMaterialDocument(material)
   const viewerKey = selected.id ?? materialId
   const [viewedKey, setViewedKey] = useState(viewerKey)
-  const initialPage = useMaterialLastPageStore((s) => s.lastPageByMaterialId[viewerKey])
+  const [searchParams] = useSearchParams()
+  const lastPage = useMaterialLastPageStore((s) => s.lastPageByMaterialId[viewerKey])
+  // A link to a page wins over the page the learner last viewed
+  const initialPage = parsePageParam(searchParams.get('page')) ?? lastPage
 
   // 教材・ドキュメントごとの状態。effect でリセットすると前の版のページ表示・zoom が 1 フレーム残る。
   if (viewerKey !== viewedKey) {

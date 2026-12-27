@@ -123,10 +123,11 @@ describe('buildLearnerModel', () => {
   })
 
   describe('next step', () => {
-    it('is the lowest result, in the lecture of the latest mistake', () => {
+    it('is the lowest result, on the page of the latest mistake', () => {
+      const source = { material_id: 'slides', page_number: 4 }
       const { nextStep } = build([
         ...many(1, { topics: [llm] }),
-        ...many(2, { topics: [llm], is_correct: false, lecture_slug: 'lecture-02' }),
+        ...many(2, { topics: [llm], is_correct: false, lecture_slug: 'lecture-02', source }),
         ...many(2),
         answer({ is_correct: false }),
       ])
@@ -134,6 +135,7 @@ describe('buildLearnerModel', () => {
         kind: 'review',
         topic: { slug: 'llm' },
         lectureSlug: 'lecture-02',
+        source,
       })
     })
 

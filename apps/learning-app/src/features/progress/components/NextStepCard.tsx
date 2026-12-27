@@ -3,15 +3,20 @@ import { useTranslation } from '@/i18n/messages'
 import { resolveTopicName } from '@/lib/i18n'
 import { useLocaleStore } from '@/stores/localeStore'
 import { isolateText } from '../isolateText'
-import type { NextStep } from '../learnerModel'
+import type { NextStep, RecordedAnswer } from '../learnerModel'
 
 interface NextStepCardProps {
   nextStep: NextStep
   onOpenLecture: (lectureSlug: string) => void
+  onOpenSource: (source: NonNullable<RecordedAnswer['source']>) => void
 }
 
 /** What to study next, always with the reason. */
-export default function NextStepCard({ nextStep, onOpenLecture }: Readonly<NextStepCardProps>) {
+export default function NextStepCard({
+  nextStep,
+  onOpenLecture,
+  onOpenSource,
+}: Readonly<NextStepCardProps>) {
   const t = useTranslation()
   const locale = useLocaleStore((s) => s.locale)
 
@@ -19,7 +24,7 @@ export default function NextStepCard({ nextStep, onOpenLecture }: Readonly<NextS
     return <p className="rounded-xl border bg-card p-5 text-sm">{t('progress_next_all_strong')}</p>
   }
 
-  const { topic, lectureSlug } = nextStep
+  const { topic, lectureSlug, source } = nextStep
   const topicName = isolateText(resolveTopicName(topic.names, locale, topic.slug) ?? topic.slug)
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
@@ -32,7 +37,15 @@ export default function NextStepCard({ nextStep, onOpenLecture }: Readonly<NextS
             })
           : t('progress_next_answer_more', { topic: topicName })}
       </p>
-      <Button onClick={() => onOpenLecture(lectureSlug)}>{t('progress_next_open_lecture')}</Button>
+      {source ? (
+        <Button onClick={() => onOpenSource(source)}>
+          {t('progress_next_open_page', { page: source.page_number })}
+        </Button>
+      ) : (
+        <Button onClick={() => onOpenLecture(lectureSlug)}>
+          {t('progress_next_open_lecture')}
+        </Button>
+      )}
     </div>
   )
 }

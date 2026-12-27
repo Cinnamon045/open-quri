@@ -23,6 +23,7 @@ interface AnswerReviewCardProps {
   correctAnswer: string
   /** `null` なら解説を描画しない。空文字は API が reject するので判定しない */
   explanation: string | null
+  footer?: React.ReactNode
 }
 
 function formatAnswerLabel(answer: string): string {
@@ -41,6 +42,7 @@ export default function AnswerReviewCard({
   userAnswer,
   correctAnswer,
   explanation,
+  footer,
 }: AnswerReviewCardProps) {
   const t = useTranslation()
   const locale = useLocaleStore((s) => s.locale)
@@ -146,6 +148,7 @@ export default function AnswerReviewCard({
             </p>
           </div>
         )}
+        {footer}
       </div>
     </div>
   )

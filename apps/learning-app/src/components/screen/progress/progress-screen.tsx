@@ -10,6 +10,7 @@ import {
   type LearnerModel,
   type ProgressLecture,
 } from '@/features/progress'
+import type { QuizQuestionSource } from '@/features/quiz'
 import { useTranslation } from '@/i18n/messages'
 import { getContentLocaleAttributes } from '@/lib/content-locale'
 
@@ -20,6 +21,7 @@ export interface ProgressScreenProps {
   lectures: ProgressLecture[]
   onBack: () => void
   onOpenLecture: (lectureSlug: string) => void
+  onOpenSource: (source: QuizQuestionSource) => void
   onOpenResult: (attempt: { sessionId: string; lectureSlug: string }) => void
   onConfidenceChange: (topicSlug: string, confidence: ConfidenceLevel) => void
   onTranslationProblemChange: (answerId: string, hasProblem: boolean) => void
@@ -45,6 +47,7 @@ export function ProgressScreen({
   lectures,
   onBack,
   onOpenLecture,
+  onOpenSource,
   onOpenResult,
   onConfidenceChange,
   onTranslationProblemChange,
@@ -70,7 +73,11 @@ export function ProgressScreen({
 
         {model.nextStep ? (
           <Section heading={t('progress_next_heading')}>
-            <NextStepCard nextStep={model.nextStep} onOpenLecture={onOpenLecture} />
+            <NextStepCard
+              nextStep={model.nextStep}
+              onOpenLecture={onOpenLecture}
+              onOpenSource={onOpenSource}
+            />
           </Section>
         ) : (
           <div className="space-y-1 rounded-xl border bg-card p-5">

@@ -22,6 +22,7 @@ const ALLOWED_PREFIXES = [
   'quiz_submit_',
   'quiz_timer_',
   'quiz_translation_',
+  'quiz_report_',
   'progress_',
   'errors_',
   'settings_',

@@ -13,6 +13,7 @@ function renderScreen(overrides: Partial<ProgressScreenProps> = {}) {
     lectures,
     onBack: vi.fn(),
     onOpenLecture: vi.fn(),
+    onOpenSource: vi.fn(),
     onOpenResult: vi.fn(),
     onConfidenceChange: vi.fn(),
     onTranslationProblemChange: vi.fn(),
@@ -47,12 +48,19 @@ describe('ProgressScreen', () => {
     expect(training.queryByText(/%/)).not.toBeInTheDocument()
   })
 
-  it('recommends the lowest topic with its reason and opens its lecture', async () => {
-    const { onOpenLecture } = renderScreen()
+  it('recommends the lowest topic with its reason and opens the page to read', async () => {
+    const { onOpenSource } = renderScreen()
     const next = within(screen.getByRole('region', { name: 'Next step' }))
     expect(next.getByText(/lowest result: 1 of 3 questions correct/)).toBeInTheDocument()
 
-    await userEvent.click(next.getByRole('button', { name: 'Open lecture' }))
+    await userEvent.click(next.getByRole('button', { name: 'Open page 12' }))
+    expect(onOpenSource).toHaveBeenCalledWith({ material_id: 'slides-02', page_number: 12 })
+  })
+
+  it('opens the lecture when the page is unknown', async () => {
+    const answers = progress.answers.map((answer) => ({ ...answer, source: undefined }))
+    const { onOpenLecture } = renderScreen({ model: buildLearnerModel({ ...progress, answers }) })
+    await userEvent.click(screen.getByRole('button', { name: 'Open lecture' }))
     expect(onOpenLecture).toHaveBeenCalledWith('lecture-02')
   })
 

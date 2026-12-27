@@ -281,7 +281,23 @@ function selectedQuizRow(
 
 const questionById = new Map(mockQuizQuestions.map((question) => [question.id, question]))
 
+const SAMPLE_PAGES = 5
+
+/** The sample questions come from no real slide, so this only shows where a real page link leads. */
+function sampleSource(courseSlug: string, lectureSlug: string, questionId: string) {
+  return {
+    material_id: `${courseSlug}-${lectureSlug}-mat-1`,
+    page_number: (Number(questionId.slice(-2)) % SAMPLE_PAGES) + 1,
+  }
+}
+
 export const quizHandlers = [
+  http.put<{ questionId: string }>('/v1/quiz/questions/:questionId/my-report', ({ params }) =>
+    questionById.has(params.questionId)
+      ? new HttpResponse(null, { status: 204 })
+      : HttpResponse.json({ detail: 'Question not found' }, { status: 404 })
+  ),
+
   http.get(
     '/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/questions',
     async ({ params, request }) => {
@@ -373,6 +389,7 @@ export const quizHandlers = [
           correct_answer: correctAnswer,
           elapsed_ms: r.elapsed_ms ?? 3000 + index * 100,
           topics: question.topics,
+          source: sampleSource(courseSlug, lectureSlug, question.id),
         }
       })
 

@@ -11,6 +11,8 @@ const meta = {
   args: {
     onRetry: () => alert('もう一度チェックする'),
     onViewProgress: () => alert('学習の進み具合'),
+    onOpenSource: () => alert('ページを開く'),
+    onReportQuestion: async () => {},
     onBack: () => alert('講義に戻る'),
   },
   decorators: [

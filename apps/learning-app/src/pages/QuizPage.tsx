@@ -5,13 +5,14 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useApi, useClient } from '@/lib/api-context'
 import { isApiError } from '@/lib/api'
-import { hasQuestionInOtherLanguage, useQuizStore } from '@/features/quiz'
+import { hasQuestionInOtherLanguage, useQuizStore, useReportQuestion } from '@/features/quiz'
 import type { AnswerRecord, QuizQuestionItem } from '@/features/quiz'
 import { QuizScreen } from '@/components/screen/quiz/quiz-screen'
 import type { QuizView } from '@/components/screen/quiz/quiz-screen'
 import ErrorFallback from '@/components/ErrorFallback'
 import type { components } from '@quri/contracts/types'
 import { useTranslation } from '@/i18n/messages'
+import { materialPageUrl } from '@/lib/materialPageUrl'
 import { trackEvent } from '@/lib/analytics'
 import { useLocaleStore } from '@/stores/localeStore'
 
@@ -31,6 +32,7 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
   const $api = useApi()
   const client = useClient()
   const queryClient = useQueryClient()
+  const reportQuestion = useReportQuestion()
   const displayLocale = useLocaleStore((s) => s.locale)
   // null until the learner chooses, so that a late display language still becomes the default
   const [chosenQuizLocale, setChosenQuizLocale] = useState<string | null>(null)
@@ -260,6 +262,8 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
       onRetry: handleRetry,
       onBack: handleBackToLecture,
       onViewProgress: () => navigate(`${coursePageUrl}/progress`),
+      onOpenSource: (source) => navigate(materialPageUrl(courseSlug, source)),
+      onReportQuestion: reportQuestion,
     }
     onClose = () => navigate(lecturePageUrl)
   } else if (phase === 'submitting' && submitError) {

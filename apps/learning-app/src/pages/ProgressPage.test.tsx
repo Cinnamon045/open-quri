@@ -46,8 +46,8 @@ function renderPage({ quizDisabled = false } = {}) {
             <Route path="/courses/:courseSlug/progress" element={<ProgressPage />} />
             <Route path="/courses/:courseSlug" element={<p>course page</p>} />
             <Route
-              path="/courses/:courseSlug/lectures/:lectureSlug"
-              element={<p>lecture page</p>}
+              path="/courses/:courseSlug/materials/:materialId"
+              element={<p>material page</p>}
             />
           </Routes>
         </MemoryRouter>
@@ -62,10 +62,10 @@ describe('ProgressPage', () => {
   afterEach(() => vi.clearAllMocks())
   afterAll(() => useLocaleStore.setState({ locale: 'ja' }))
 
-  it('opens the lecture of the next step', async () => {
+  it('opens the page of the next step', async () => {
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Open lecture' }))
-    expect(await screen.findByText('lecture page')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Open page 12' }))
+    expect(await screen.findByText('material page')).toBeInTheDocument()
   })
 
   it('saves confidence and shows the saved value', async () => {

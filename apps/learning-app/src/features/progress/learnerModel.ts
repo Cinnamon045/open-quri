@@ -45,14 +45,19 @@ export interface QuizAttempt {
   total: number
 }
 
+/** Where to study. `source` is missing when the page is unknown. */
+interface StudyPlace {
+  lectureSlug: string
+  source?: RecordedAnswer['source']
+}
+
 export type NextStep =
-  | {
+  | ({
       kind: 'review'
       topic: TopicProgress
-      lectureSlug: string
       result: Extract<ProgressResult, { kind: 'measured' }>
-    }
-  | { kind: 'answerMore'; topic: TopicProgress; lectureSlug: string }
+    } & StudyPlace)
+  | ({ kind: 'answerMore'; topic: TopicProgress } & StudyPlace)
   | { kind: 'allStrong' }
 
 export interface LearnerModel {
@@ -116,12 +121,13 @@ function buildAttempts(answers: readonly RecordedAnswer[]): QuizAttempt[] {
     .sort((a, b) => Date.parse(a.answeredAt) - Date.parse(b.answeredAt))
 }
 
-/** The lecture of the latest counted mistake, or of the latest answer when there is none. */
-function lectureToOpen(topic: TopicProgress): string {
+/** Where the latest counted mistake comes from, or the latest answer when there is none. */
+function placeToStudy(topic: TopicProgress): StudyPlace {
   const mistake = topic.evidence.find(
     ({ answer, status }) => status === 'counted' && !answer.is_correct
   )
-  return (mistake ?? topic.evidence[0]).answer.lecture_slug
+  const { lecture_slug, source } = (mistake ?? topic.evidence[0]).answer
+  return { lectureSlug: lecture_slug, source }
 }
 
 function chooseNextStep(topics: readonly TopicProgress[]): NextStep | null {
@@ -135,12 +141,12 @@ function chooseNextStep(topics: readonly TopicProgress[]): NextStep | null {
     )
     .sort((a, b) => a.result.percent - b.result.percent)
   if (reviews.length > 0) {
-    return { kind: 'review', ...reviews[0], lectureSlug: lectureToOpen(reviews[0].topic) }
+    return { kind: 'review', ...reviews[0], ...placeToStudy(reviews[0].topic) }
   }
 
   const unmeasured = topics.find((topic) => topic.result.kind === 'notEnough')
   if (unmeasured) {
-    return { kind: 'answerMore', topic: unmeasured, lectureSlug: lectureToOpen(unmeasured) }
+    return { kind: 'answerMore', topic: unmeasured, ...placeToStudy(unmeasured) }
   }
   return { kind: 'allStrong' }
 }

@@ -76,6 +76,7 @@ export function getQuizProgress(courseSlug: string): Schemas['QuizProgressRespon
           question_text: answer.question_text,
           locale: answer.locale,
           translation: answer.translation,
+          source: answer.source,
           topics: answer.topics,
           is_correct: answer.is_correct,
           is_skipped: answer.is_skipped,

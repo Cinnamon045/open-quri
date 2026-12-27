@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import userEvent from '@testing-library/user-event'
 import { render, screen, fireEvent } from '@testing-library/react'
 import QuizResultScreen from './quiz-result-screen'
 import { buildQuizResult } from './quiz-result-screen.fixtures'
@@ -70,6 +71,25 @@ const mockResult: QuizSessionResponse = {
 }
 
 describe('QuizResultScreen', () => {
+  it('opens the page behind an answer, and only offers it when the page is known', async () => {
+    const source = { material_id: 'slides', page_number: 4 }
+    const onOpenSource = vi.fn()
+    const [first, ...others] = mockResult.answers
+    render(
+      <QuizResultScreen
+        result={{ ...mockResult, answers: [{ ...first, source }, ...others] }}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+        onOpenSource={onOpenSource}
+        onReportQuestion={vi.fn()}
+      />
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: '4ページを開く' }))
+    expect(onOpenSource).toHaveBeenCalledWith(source)
+  })
+
   it('スコアがパーセンテージで表示される', () => {
     render(
       <QuizResultScreen
@@ -77,6 +97,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -91,6 +113,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -104,6 +128,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -117,6 +143,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -134,6 +162,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -153,6 +183,8 @@ describe('QuizResultScreen', () => {
         onRetry={onRetry}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -169,6 +201,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={onBack}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -184,6 +218,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -197,6 +233,8 @@ describe('QuizResultScreen', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -231,6 +269,8 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -255,6 +295,8 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -281,6 +323,8 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -312,6 +356,8 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={vi.fn()}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
 
@@ -333,6 +379,8 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
         onRetry={vi.fn()}
         onBack={vi.fn()}
         onViewProgress={onViewProgress}
+        onOpenSource={vi.fn()}
+        onReportQuestion={vi.fn()}
       />
     )
     fireEvent.click(screen.getByRole('button', { name: '学習の進み具合' }))

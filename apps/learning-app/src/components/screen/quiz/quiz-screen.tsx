@@ -12,7 +12,7 @@ import QuizStartScreen from './quiz-start-screen'
 import type { QuizLanguageStatus } from './quiz-start-screen'
 import QuizAnswerScreen from './quiz-answer-screen'
 import QuizResultScreen from './quiz-result-screen'
-import type { QuizQuestionItem } from '@/features/quiz'
+import type { QuizQuestionItem, QuizQuestionSource, ReportQuestion } from '@/features/quiz'
 import { QuizInsufficientQuestionsScreen, QuizNotFoundScreen } from './quiz-error-screen'
 import ErrorFallback from '@/components/ErrorFallback'
 import type { QuizResultData } from './quiz-result-screen'
@@ -66,6 +66,8 @@ export type QuizView =
       onRetry: () => void
       onBack: () => void
       onViewProgress: () => void
+      onOpenSource: (source: QuizQuestionSource) => void
+      onReportQuestion: ReportQuestion
     }
 
 export type QuizScreenProps = {
@@ -131,6 +133,8 @@ function QuizScreenContent({ view }: { view: QuizView }) {
           onRetry={view.onRetry}
           onBack={view.onBack}
           onViewProgress={view.onViewProgress}
+          onOpenSource={view.onOpenSource}
+          onReportQuestion={view.onReportQuestion}
         />
       )
   }

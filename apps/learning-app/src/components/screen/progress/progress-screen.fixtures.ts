@@ -63,6 +63,7 @@ export const progress: Progress = {
       ...second,
       ...spanish,
       question_text: 'RAG recupera documentos antes de responder.',
+      source: { material_id: 'slides-02', page_number: 12 },
     }),
     answer('6', 'prompting', true, second),
     answer('7', 'training', true, second),

@@ -16,6 +16,7 @@ import {
 import { buildLearnerModel } from '@/features/progress'
 import { useTranslation } from '@/i18n/messages'
 import { useApi } from '@/lib/api-context'
+import { materialPageUrl } from '@/lib/materialPageUrl'
 import { useViewTransitionNavigate as useNavigate } from '@/lib/useViewTransitionNavigate'
 
 function ProgressContent({ courseSlug }: Readonly<{ courseSlug: string }>) {
@@ -73,6 +74,7 @@ function ProgressContent({ courseSlug }: Readonly<{ courseSlug: string }>) {
         }))}
         onBack={() => navigate(courseUrl)}
         onOpenLecture={(slug) => navigate(`${courseUrl}/lectures/${slug}`)}
+        onOpenSource={(source) => navigate(materialPageUrl(courseSlug, source))}
         onOpenResult={({ sessionId, lectureSlug }) =>
           navigate(`${courseUrl}/lectures/${lectureSlug}/results/${sessionId}`)
         }

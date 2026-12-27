@@ -698,6 +698,16 @@ describe('MaterialPage', () => {
       })
     })
 
+    it('opens the page in the address, even when another page was viewed last', async () => {
+      useMaterialLastPageStore.setState({ lastPageByMaterialId: { [mockMaterial.id]: 7 } })
+
+      renderMaterialPage(undefined, undefined, '?page=4')
+
+      await waitFor(() => {
+        expect(screen.getByTestId('pdf-viewer')).toHaveAttribute('data-initial-page', '4')
+      })
+    })
+
     it('保存が無ければ initialPage は undefined（1 ページ目から表示・現行どおり）', async () => {
       renderMaterialPage()
 

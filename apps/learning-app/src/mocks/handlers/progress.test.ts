@@ -48,6 +48,17 @@ describe('Quiz progress API handler', () => {
   afterEach(() => resetQuizSessions())
   afterAll(() => server.close())
 
+  it('keeps the page behind each answer and accepts a report on a known question', async () => {
+    const { answers } = await takeQuiz('en')
+    const [{ question_id, source }] = answers
+    expect(source?.material_id).toBe('llm-2026s-lecture-02-mat-1')
+    expect((await getProgress()).answers[0].source).toEqual(source)
+
+    const report = (id: string) => put(`/v1/quiz/questions/${id}/my-report`, { reason: 'question' })
+    expect((await report(question_id)).status).toBe(204)
+    expect((await report('unknown')).status).toBe(404)
+  })
+
   it('has no evidence before the first quiz', async () => {
     expect(await getProgress()).toEqual({ answers: [], topic_confidences: [] })
   })

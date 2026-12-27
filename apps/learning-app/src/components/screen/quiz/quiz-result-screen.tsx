@@ -1,6 +1,6 @@
 import { Button } from '@quri/ui/button'
-import { ResultSummary, AnswerReviewCard } from '@/features/quiz'
-import type { QuizQuestionTranslation } from '@/features/quiz'
+import { ResultSummary, AnswerReviewCard, ReportQuestionButton } from '@/features/quiz'
+import type { QuizQuestionSource, QuizQuestionTranslation, ReportQuestion } from '@/features/quiz'
 import { useTranslation } from '@/i18n/messages'
 import { resolveTopicName } from '@/lib/i18n'
 import { useLocaleStore } from '@/stores/localeStore'
@@ -19,6 +19,7 @@ export interface QuizResultAnswer {
   question_text: string
   locale?: string
   translation?: QuizQuestionTranslation
+  source?: QuizQuestionSource
   topics: Array<{ slug: string; names: Array<{ locale: 'ja' | 'en'; name: string }> }>
   is_skipped: boolean
   is_correct: boolean
@@ -41,6 +42,8 @@ interface QuizResultScreenProps {
   onRetry: () => void
   onBack: () => void
   onViewProgress: () => void
+  onOpenSource: (source: QuizQuestionSource) => void
+  onReportQuestion: ReportQuestion
 }
 
 export default function QuizResultScreen({
@@ -48,6 +51,8 @@ export default function QuizResultScreen({
   onRetry,
   onBack,
   onViewProgress,
+  onOpenSource,
+  onReportQuestion,
 }: QuizResultScreenProps) {
   const t = useTranslation()
   // トピック名は UI 文言とは別に、設定された display locale で解決する。
@@ -103,6 +108,24 @@ export default function QuizResultScreen({
               userAnswer={answer.answer ?? null}
               correctAnswer={answer.correct_answer}
               explanation={answer.explanation}
+              footer={
+                <div className="mt-4 flex flex-wrap items-center gap-4">
+                  {answer.source && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => answer.source && onOpenSource(answer.source)}
+                    >
+                      {t('quiz_result_open_page', { page: answer.source.page_number })}
+                    </Button>
+                  )}
+                  <ReportQuestionButton
+                    questionId={answer.question_id}
+                    isTranslated={answer.translation !== undefined}
+                    onReport={onReportQuestion}
+                  />
+                </div>
+              }
             />
           ))}
         </div>

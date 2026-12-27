@@ -8,6 +8,13 @@ export type { TopicScoreItem } from './components/TopicScoreList'
 export { default as AnswerReviewCard } from './components/AnswerReviewCard'
 export { default as MachineTranslationNote } from './components/MachineTranslationNote'
 export { QUIZ_LANGUAGES, getLanguageName, hasQuestionInOtherLanguage } from './quizLanguage'
-export type { QuizQuestionItem, QuizQuestionTranslation } from './types'
+export { default as ReportQuestionButton } from './components/ReportQuestionButton'
+export { useReportQuestion } from './hooks/useReportQuestion'
+export type {
+  QuizQuestionItem,
+  QuizQuestionSource,
+  QuizQuestionTranslation,
+  ReportQuestion,
+} from './types'
 export { useQuizStore } from './stores/quizStore'
 export type { AnswerRecord } from './stores/quizStore'

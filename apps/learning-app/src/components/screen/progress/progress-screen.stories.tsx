@@ -20,6 +20,7 @@ const meta = {
     lectures,
     onBack: fn(),
     onOpenLecture: fn(),
+    onOpenSource: fn(),
     onOpenResult: fn(),
     onConfidenceChange: fn(),
     onTranslationProblemChange: fn(),
