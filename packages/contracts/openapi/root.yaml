@@ -1563,6 +1563,15 @@ paths:
             type: string
             pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           description: 講義のslug
+        - name: quiz_locale
+          in: query
+          required: false
+          schema:
+            $ref: schemas/users.yaml#/DisplayLocale
+          description: |
+            Language the learner wants the quiz in, independent of the display language.
+            When omitted, the display language is used. If a question has no version in this
+            language, another version is returned and `locale` tells which one it is.
       responses:
         '200':
           description: 選出された10問（正解なし）

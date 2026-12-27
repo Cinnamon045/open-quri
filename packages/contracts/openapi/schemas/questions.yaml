@@ -30,6 +30,8 @@ QuizQuestionItem:
     locale:
       $ref: users.yaml#/DisplayLocale
       description: 実際に返す問題文の翻訳言語。受講生のUI表示言語とは独立する。問題文と解説は同じ翻訳行から選び、解説だけ別言語へフォールバックしない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。
+    translation:
+      $ref: quiz.yaml#/QuizQuestionTranslation
     question_type:
       type: string
       enum:

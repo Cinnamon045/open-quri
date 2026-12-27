@@ -1053,6 +1053,7 @@ export interface components {
             question_text: string;
             /** @description 実際に返す問題文の翻訳言語。受講生のUI表示言語とは独立する。問題文と解説は同じ翻訳行から選び、解説だけ別言語へフォールバックしない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。 */
             locale?: components["schemas"]["DisplayLocale"];
+            translation?: components["schemas"]["QuizQuestionTranslation"];
             /**
              * @description 問題タイプ
              * @enum {string}
@@ -1064,6 +1065,8 @@ export interface components {
         SubmitQuizRequest: {
             /** @description 回答一覧（10問） */
             answers: components["schemas"]["QuizAnswerInput"][];
+            /** @description Language the quiz was taken in. The results are returned in it. When omitted, the display language is used. */
+            quiz_locale?: components["schemas"]["DisplayLocale"];
         };
         QuizSessionResponse: {
             /**
@@ -1842,6 +1845,18 @@ export interface components {
             /** @description 回答にかかった時間（ミリ秒） */
             elapsed_ms: number;
         };
+        /** @description Present only when the returned question is a machine translation. Holds the original so that the learner can check it. */
+        QuizQuestionTranslation: {
+            /**
+             * @description How the translation was made
+             * @enum {string}
+             */
+            method: "machine";
+            /** @description Language of the original question */
+            source_locale: components["schemas"]["DisplayLocale"];
+            /** @description Original question text */
+            source_question_text: string;
+        };
         QuestionTopicRef: {
             /** @description トピックのslug */
             slug: string;
@@ -1858,6 +1873,7 @@ export interface components {
             question_text: string;
             /** @description 問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。 */
             locale?: components["schemas"]["DisplayLocale"];
+            translation?: components["schemas"]["QuizQuestionTranslation"];
             /**
              * @description 問題タイプ
              * @enum {string}
@@ -3451,7 +3467,14 @@ export interface operations {
     };
     fetchQuizQuestions: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Language the learner wants the quiz in, independent of the display language.
+                 *     When omitted, the display language is used. If a question has no version in this
+                 *     language, another version is returned and `locale` tells which one it is.
+                 */
+                quiz_locale?: components["schemas"]["DisplayLocale"];
+            };
             header?: never;
             path: {
                 /** @description コースのslug */

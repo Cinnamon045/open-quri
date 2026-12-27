@@ -4,5 +4,9 @@
   { "code": "es", "global_label": "Spanish", "local_label": "Español", "direction": "ltr", "has_ui_dictionary": true },
   { "code": "fr", "global_label": "French", "local_label": "Français", "direction": "ltr", "has_ui_dictionary": true },
   { "code": "ar", "global_label": "Arabic", "local_label": "العربية", "direction": "rtl", "has_ui_dictionary": true },
-  { "code": "hi", "global_label": "Hindi", "local_label": "हिन्दी", "direction": "ltr", "has_ui_dictionary": true }
+  { "code": "hi", "global_label": "Hindi", "local_label": "हिन्दी", "direction": "ltr", "has_ui_dictionary": true },
+  { "code": "zh", "global_label": "Chinese (Simplified)", "local_label": "简体中文", "direction": "ltr", "has_ui_dictionary": false },
+  { "code": "ko", "global_label": "Korean", "local_label": "한국어", "direction": "ltr", "has_ui_dictionary": false },
+  { "code": "pt", "global_label": "Portuguese", "local_label": "Português", "direction": "ltr", "has_ui_dictionary": false },
+  { "code": "de", "global_label": "German", "local_label": "Deutsch", "direction": "ltr", "has_ui_dictionary": false }
 ]

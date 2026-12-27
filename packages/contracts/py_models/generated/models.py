@@ -226,6 +226,18 @@ class QuestionType(StrEnum):
     yes_no = "yes_no"
 
 
+class Method(StrEnum):
+    machine = "machine"
+
+
+class QuizQuestionTranslation(BaseModel):
+    method: Annotated[Method, Field(description="How the translation was made")]
+    source_locale: Annotated[
+        DisplayLocale, Field(description="Language of the original question")
+    ]
+    source_question_text: Annotated[str, Field(description="Original question text")]
+
+
 class QuestionTopicRef(BaseModel):
     slug: Annotated[str, Field(description="トピックのslug")]
     names: Annotated[list[TopicName], Field(description="トピック名称一覧（多言語）")]
@@ -258,6 +270,7 @@ class QuizAnswerResult(BaseModel):
             description="問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。"
         ),
     ] = None
+    translation: QuizQuestionTranslation | None = None
     question_type: Annotated[QuestionType, Field(description="問題タイプ")]
     is_skipped: Annotated[bool, Field(description="スキップしたかどうか")]
     is_correct: Annotated[bool, Field(description="正解かどうか")]
@@ -877,6 +890,7 @@ class QuizQuestionItem(BaseModel):
             description="実際に返す問題文の翻訳言語。受講生のUI表示言語とは独立する。問題文と解説は同じ翻訳行から選び、解説だけ別言語へフォールバックしない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。"
         ),
     ] = None
+    translation: QuizQuestionTranslation | None = None
     question_type: Annotated[QuestionType, Field(description="問題タイプ")]
     topics: Annotated[
         list[QuestionTopicRef], Field(description="紐付いているトピック（slug + 名称）")
@@ -885,6 +899,12 @@ class QuizQuestionItem(BaseModel):
 
 class SubmitQuizRequest(BaseModel):
     answers: Annotated[list[QuizAnswerInput], Field(description="回答一覧（10問）")]
+    quiz_locale: Annotated[
+        DisplayLocale | None,
+        Field(
+            description="Language the quiz was taken in. The results are returned in it. When omitted, the display language is used."
+        ),
+    ] = None
 
 
 class QuizSessionResponse(BaseModel):

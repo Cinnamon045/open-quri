@@ -29,6 +29,28 @@ SubmitQuizRequest:
       items:
         $ref: '#/QuizAnswerInput'
       description: 回答一覧（10問）
+    quiz_locale:
+      $ref: users.yaml#/DisplayLocale
+      description: Language the quiz was taken in. The results are returned in it. When omitted, the display language is used.
+QuizQuestionTranslation:
+  type: object
+  description: Present only when the returned question is a machine translation. Holds the original so that the learner can check it.
+  required:
+    - method
+    - source_locale
+    - source_question_text
+  properties:
+    method:
+      type: string
+      enum:
+        - machine
+      description: How the translation was made
+    source_locale:
+      $ref: users.yaml#/DisplayLocale
+      description: Language of the original question
+    source_question_text:
+      type: string
+      description: Original question text
 QuizAnswerResult:
   type: object
   required:
@@ -52,6 +74,8 @@ QuizAnswerResult:
     locale:
       $ref: users.yaml#/DisplayLocale
       description: 問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。
+    translation:
+      $ref: '#/QuizQuestionTranslation'
     question_type:
       type: string
       enum:
