@@ -15,11 +15,15 @@ lecture text there. The other commands run locally.
 
 import argparse
 import asyncio
+import os
 import random
 import sqlite3
 import sys
 import time
 from pathlib import Path
+
+# The banner would hide the progress of each lecture
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 # Lets the script run directly from scripts/
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -53,7 +57,7 @@ def _describe(report: LectureReport) -> str:
 async def generate(
     index: sqlite3.Connection, repository: SqliteQuizRepository, model: Model, only: str | None
 ) -> bool:
-    """Return whether every selected lecture is complete."""
+    """Return whether every selected lecture that has pages is complete."""
     lectures = [lecture for lecture in list_lectures(index) if only in (None, lecture.slug)]
     if not lectures:
         print(f"No lecture found: {only}" if only else "The index has no lectures")
@@ -64,7 +68,6 @@ async def generate(
         pages = read_pages(index, lecture.course, lecture.slug)
         if not pages:
             print("  Skipped: no text with page numbers")
-            complete = False
             continue
         author = ModelQuizAuthor(model, course_topics=repository.topics(lecture.course))
         started = time.monotonic()

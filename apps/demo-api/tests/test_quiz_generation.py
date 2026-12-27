@@ -157,9 +157,9 @@ class TestCommand:
     def test_generate_covers_every_lecture_with_pages_in_every_language(
         self, repository: SqliteQuizRepository, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # stats/prob has only text without pages, so the run is not complete
-        assert main(["generate"], model=scripted_model()) == 1
-        assert "stats/prob" in capsys.readouterr().out
+        assert main(["generate"], model=scripted_model()) == 0
+        # The test lecture on probability has only text without pages
+        assert "Skipped" in capsys.readouterr().out.split("stats/prob")[1]
         assert repository.lectures_with_quiz("ml-basics") == {"nn", "cv"}
         for locale in quiz_locales():
             assert repository.untranslated("ml-basics", "nn", locale) == {}

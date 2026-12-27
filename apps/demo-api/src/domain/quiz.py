@@ -12,8 +12,8 @@ YesNo = Literal["yes", "no"]
 QUIZ_LENGTH = 10
 # More than one quiz's worth, so that a second attempt is not a copy of the first
 QUESTIONS_PER_LECTURE = 15
-# Few topics per lecture, so that each can reach the 3 answers the dashboard needs for a result
-MAX_TOPICS_PER_LECTURE = 5
+# The dashboard needs 3 answers for a result. With few topics, one quiz is usually enough.
+MAX_TOPICS_PER_LECTURE = 3
 # Otherwise always answering "yes" would pass
 MAX_SAME_ANSWER = 9
 _MAX_STATEMENT_LENGTH = 300

@@ -35,6 +35,7 @@ GEMINI_API_KEY=...                     # LLM_PROVIDER=gemini のとき必須
 ANSWER_AGENT_MODEL_NAME=gpt-5.6-luna   # 必須（LLM_PROVIDER のモデル名。Gemini なら例: gemini-3.5-flash-lite）
 INDEX_DB_PATH=data/index.sqlite        # 既定値
 CHAT_DB_PATH=data/chat.sqlite          # 既定値（gitignore 済み・使い捨て）
+QUIZ_DB_PATH=data/quiz.sqlite          # 既定値（理解度チェックと解答の記録。gitignore 済み）
 MATERIALS_DIR=data/materials           # 既定値（教材ファイルの静的配信元）
 PUBLIC_BASE_URL=http://localhost:8001  # 既定値（教材ファイルの配信 URL に使う）
 CORS_ORIGINS=http://localhost:5173     # 既定値（learning-app の dev サーバ origin。複数はカンマ区切り）
@@ -52,6 +53,43 @@ uv run uvicorn "src.main:create_app" --factory --reload --host 127.0.0.1 --port 
 - 会話履歴は `chat.sqlite` に保存されます。壊れた場合は削除すれば空の状態で再生成されます
 - バージョン分岐導入前など、現行スキーマと互換性のない `chat.sqlite` は自動移行されません。
   エラーの案内に従って旧DBを削除し、demo-apiを再起動して空のDBを再生成してください
+
+## Lecture quizzes
+
+`scripts/quizzes.py` makes a quiz for every lecture in `index.sqlite` with Amazon Nova Lite on AWS
+Bedrock, and saves it in `data/quiz.sqlite`. The server only reads that file: taking a quiz calls no
+model, and marking and scoring are done in code.
+
+1. Add a Bedrock API key to `.env` as `AWS_BEARER_TOKEN_BEDROCK`, or sign in with the usual AWS
+   tools. The account needs access to Nova Lite. For a region outside the US, set `AWS_REGION` and
+   the matching prefix in `QUIZ_MODEL_NAME`.
+2. Make the quizzes. **This sends the text of the lectures to Amazon Bedrock.**
+
+```bash
+uv run python scripts/quizzes.py generate
+```
+
+For each lecture, the command:
+
+- asks for yes/no statements until 15 are accepted, with at most 3 topics;
+- rejects a statement in code when its page does not exist, it repeats another, or one answer
+  would dominate;
+- asks the model to answer each statement from its page alone, without the expected answer, and
+  rejects it when the answers differ;
+- translates the accepted ones into every other language in `packages/contracts/locales/locales.json`.
+
+Finished work is kept, so run it again after an error or when a lecture is added. Lectures without
+page numbers in the index are skipped. The model can still be wrong, so check a sample:
+
+```bash
+uv run python scripts/quizzes.py sample --count 30
+```
+
+Learners can report a question. `reports` lists them, `retire <question-id>` stops asking one, and
+the next `generate` replaces it. Answers already given are kept.
+
+`data/quiz.sqlite` holds text made from the course materials. Do not commit it. Deleting it also
+deletes every recorded answer.
 
 ## トレースを読む
 
