@@ -51,6 +51,21 @@ QuizQuestionTranslation:
     source_question_text:
       type: string
       description: Original question text
+QuizQuestionSource:
+  type: object
+  description: Where in the lecture materials the answer can be checked. Omitted when unknown.
+  required:
+    - material_id
+    - page_number
+  properties:
+    material_id:
+      type: string
+      format: uuid
+      description: 教材ID
+    page_number:
+      type: integer
+      minimum: 1
+      description: Page in the material, starting at 1
 QuizAnswerResult:
   type: object
   required:
@@ -76,6 +91,8 @@ QuizAnswerResult:
       description: 問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。
     translation:
       $ref: '#/QuizQuestionTranslation'
+    source:
+      $ref: '#/QuizQuestionSource'
     question_type:
       type: string
       enum:
@@ -257,6 +274,8 @@ RecordedQuizAnswer:
       description: Language of question_text. Omitted when unknown.
     translation:
       $ref: '#/QuizQuestionTranslation'
+    source:
+      $ref: '#/QuizQuestionSource'
     topics:
       type: array
       items:
@@ -322,3 +341,16 @@ SetTopicConfidenceRequest:
   properties:
     confidence:
       $ref: '#/ConfidenceLevel'
+QuizQuestionReportReason:
+  type: string
+  enum:
+    - question
+    - translation
+  description: Whether the question itself or its translation is wrong
+ReportQuizQuestionRequest:
+  type: object
+  required:
+    - reason
+  properties:
+    reason:
+      $ref: '#/QuizQuestionReportReason'

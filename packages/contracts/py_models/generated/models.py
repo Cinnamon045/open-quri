@@ -261,38 +261,18 @@ class CorrectAnswer(StrEnum):
     no = "no"
 
 
-class QuizAnswerResult(BaseModel):
-    question_id: Annotated[UUID, Field(description="問題ID（external_id）")]
-    question_text: Annotated[str, Field(description="問題文")]
-    locale: Annotated[
-        DisplayLocale | None,
-        Field(
-            description="問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。"
-        ),
-    ] = None
-    translation: QuizQuestionTranslation | None = None
-    question_type: Annotated[QuestionType, Field(description="問題タイプ")]
-    is_skipped: Annotated[bool, Field(description="スキップしたかどうか")]
-    is_correct: Annotated[bool, Field(description="正解かどうか")]
-    answer: Annotated[
-        Answer | None, Field(description="ユーザーの回答（スキップ時はnull）")
-    ] = None
-    correct_answer: Annotated[CorrectAnswer, Field(description="正解")]
-    elapsed_ms: Annotated[int, Field(description="回答にかかった時間（ミリ秒）")]
-    topics: Annotated[
-        list[QuestionTopicRef], Field(description="この問題に紐付くトピック")
-    ]
-    explanation: Annotated[
-        str | None,
-        Field(description="講師が設定した解説文（任意項目。未設定の場合は null）"),
-    ]
-
-
 class TopicScore(BaseModel):
     topic_slug: Annotated[str, Field(description="トピックのslug")]
     names: Annotated[list[TopicName], Field(description="トピック名称一覧（多言語）")]
     correct_count: Annotated[int, Field(description="正答数")]
     total_count: Annotated[int, Field(description="出題数")]
+
+
+class QuizQuestionSource(BaseModel):
+    material_id: Annotated[UUID, Field(description="教材ID")]
+    page_number: Annotated[
+        int, Field(description="Page in the material, starting at 1", ge=1)
+    ]
 
 
 class QuizSessionListItem(BaseModel):
@@ -340,6 +320,7 @@ class RecordedQuizAnswer(BaseModel):
         Field(description="Language of question_text. Omitted when unknown."),
     ] = None
     translation: QuizQuestionTranslation | None = None
+    source: QuizQuestionSource | None = None
     topics: Annotated[
         list[QuestionTopicRef], Field(description="Topics of the question")
     ]
@@ -373,6 +354,11 @@ class SetTranslationProblemRequest(BaseModel):
 
 class SetTopicConfidenceRequest(BaseModel):
     confidence: ConfidenceLevel
+
+
+class QuizQuestionReportReason(StrEnum):
+    question = "question"
+    translation = "translation"
 
 
 class RecommendedTopic(BaseModel):
@@ -960,18 +946,41 @@ class SubmitQuizRequest(BaseModel):
     ] = None
 
 
-class QuizSessionResponse(BaseModel):
-    session_id: Annotated[UUID, Field(description="セッションID（external_id）")]
-    score: Annotated[int, Field(description="正答数")]
-    total_questions: Annotated[int, Field(description="出題数")]
-    total_elapsed_ms: Annotated[int, Field(description="合計回答時間（ミリ秒）")]
-    answers: Annotated[list[QuizAnswerResult], Field(description="各問題の回答結果")]
-    topic_scores: Annotated[list[TopicScore], Field(description="トピック別スコア")]
+class QuizAnswerResult(BaseModel):
+    question_id: Annotated[UUID, Field(description="問題ID（external_id）")]
+    question_text: Annotated[str, Field(description="問題文")]
+    locale: Annotated[
+        DisplayLocale | None,
+        Field(
+            description="問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。"
+        ),
+    ] = None
+    translation: QuizQuestionTranslation | None = None
+    source: QuizQuestionSource | None = None
+    question_type: Annotated[QuestionType, Field(description="問題タイプ")]
+    is_skipped: Annotated[bool, Field(description="スキップしたかどうか")]
+    is_correct: Annotated[bool, Field(description="正解かどうか")]
+    answer: Annotated[
+        Answer | None, Field(description="ユーザーの回答（スキップ時はnull）")
+    ] = None
+    correct_answer: Annotated[CorrectAnswer, Field(description="正解")]
+    elapsed_ms: Annotated[int, Field(description="回答にかかった時間（ミリ秒）")]
+    topics: Annotated[
+        list[QuestionTopicRef], Field(description="この問題に紐付くトピック")
+    ]
+    explanation: Annotated[
+        str | None,
+        Field(description="講師が設定した解説文（任意項目。未設定の場合は null）"),
+    ]
 
 
 class TopicConfidence(BaseModel):
     topic_slug: Annotated[str, Field(description="トピックのslug")]
     confidence: ConfidenceLevel
+
+
+class ReportQuizQuestionRequest(BaseModel):
+    reason: QuizQuestionReportReason
 
 
 class Location(BaseModel):
@@ -1216,6 +1225,15 @@ class Annotation(RootModel[Note]):
             discriminator="kind",
         ),
     ]
+
+
+class QuizSessionResponse(BaseModel):
+    session_id: Annotated[UUID, Field(description="セッションID（external_id）")]
+    score: Annotated[int, Field(description="正答数")]
+    total_questions: Annotated[int, Field(description="出題数")]
+    total_elapsed_ms: Annotated[int, Field(description="合計回答時間（ミリ秒）")]
+    answers: Annotated[list[QuizAnswerResult], Field(description="各問題の回答結果")]
+    topic_scores: Annotated[list[TopicScore], Field(description="トピック別スコア")]
 
 
 class QuizProgressResponse(BaseModel):

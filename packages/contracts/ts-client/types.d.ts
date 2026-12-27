@@ -756,6 +756,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/quiz/questions/{question_id}/my-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report a quiz question that looks wrong
+         * @description For the people who maintain the quiz. It changes neither the learner's result nor their progress. A second report on the same question replaces the first.
+         */
+        put: operations["reportQuizQuestion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/courses/{course_slug}/topics/{topic_slug}/my-confidence": {
         parameters: {
             query?: never;
@@ -1188,6 +1208,9 @@ export interface components {
         };
         SetTopicConfidenceRequest: {
             confidence: components["schemas"]["ConfidenceLevel"];
+        };
+        ReportQuizQuestionRequest: {
+            reason: components["schemas"]["QuizQuestionReportReason"];
         };
         RecommendedTopic: {
             /**
@@ -1931,6 +1954,16 @@ export interface components {
             /** @description Original question text */
             source_question_text: string;
         };
+        /** @description Where in the lecture materials the answer can be checked. Omitted when unknown. */
+        QuizQuestionSource: {
+            /**
+             * Format: uuid
+             * @description 教材ID
+             */
+            material_id: string;
+            /** @description Page in the material, starting at 1 */
+            page_number: number;
+        };
         QuestionTopicRef: {
             /** @description トピックのslug */
             slug: string;
@@ -1948,6 +1981,7 @@ export interface components {
             /** @description 問題文と、設定されている場合は解説が属する選択済み翻訳行の実際の言語。受講生のUI表示言語とは独立する。解説を別言語から独立して選ばない。省略時は問題文の実言語が不明であり、UI表示言語から推定しない。 */
             locale?: components["schemas"]["DisplayLocale"];
             translation?: components["schemas"]["QuizQuestionTranslation"];
+            source?: components["schemas"]["QuizQuestionSource"];
             /**
              * @description 問題タイプ
              * @enum {string}
@@ -2007,6 +2041,7 @@ export interface components {
             /** @description Language of question_text. Omitted when unknown. */
             locale?: components["schemas"]["DisplayLocale"];
             translation?: components["schemas"]["QuizQuestionTranslation"];
+            source?: components["schemas"]["QuizQuestionSource"];
             /** @description Topics of the question */
             topics: components["schemas"]["QuestionTopicRef"][];
             /** @description Whether the answer was correct. False for a skipped question. */
@@ -2028,6 +2063,11 @@ export interface components {
             topic_slug: string;
             confidence: components["schemas"]["ConfidenceLevel"];
         };
+        /**
+         * @description Whether the question itself or its translation is wrong
+         * @enum {string}
+         */
+        QuizQuestionReportReason: "question" | "translation";
     };
     responses: {
         /** @description 指定したドキュメントの詳細 */
@@ -3845,6 +3885,49 @@ export interface operations {
                 };
             };
             /** @description The answer does not exist or belongs to another learner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reportQuizQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 問題ID（external_id） */
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportQuizQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 認証エラー（トークンが無効または期限切れ） */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The question does not exist */
             404: {
                 headers: {
                     [name: string]: unknown;

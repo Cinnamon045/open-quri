@@ -1799,6 +1799,46 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       x-authz-gate: exists(course[member])
       x-authz-filter: quiz-session[owner]
+  /v1/quiz/questions/{question_id}/my-report:
+    put:
+      operationId: reportQuizQuestion
+      summary: Report a quiz question that looks wrong
+      description: For the people who maintain the quiz. It changes neither the learner's result nor their progress. A second report on the same question replaces the first.
+      tags:
+        - quiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: question_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: 問題ID（external_id）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportQuizQuestionRequest'
+      responses:
+        '204':
+          description: Saved
+        '401':
+          description: 認証エラー（トークンが無効または期限切れ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The question does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-authz-gate: exists(course[member])
+      x-authz-filter: course[member]
   /v1/courses/{course_slug}/topics/{topic_slug}/my-confidence:
     put:
       operationId: setTopicConfidence
@@ -1908,6 +1948,8 @@ components:
       $ref: schemas/quiz.yaml#/SetTranslationProblemRequest
     SetTopicConfidenceRequest:
       $ref: schemas/quiz.yaml#/SetTopicConfidenceRequest
+    ReportQuizQuestionRequest:
+      $ref: schemas/quiz.yaml#/ReportQuizQuestionRequest
     RecommendedTopic:
       $ref: schemas/topics.yaml#/RecommendedTopic
     ErrorResponse:
