@@ -745,7 +745,7 @@ describe('QuizPage', () => {
     })
 
     it('quiz_start と quiz_answer が同じ quiz_session_correlation_id を共有する', async () => {
-      setupMocks({ questionsResponse: [mockQuestions[0]] })
+      setupMocks()
       renderQuizPage()
 
       await waitFor(() => {
