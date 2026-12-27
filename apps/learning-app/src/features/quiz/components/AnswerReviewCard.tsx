@@ -6,6 +6,9 @@ import { useLocaleStore } from '@/stores/localeStore'
 import { resolveTopicName } from '@/lib/i18n'
 import { getContentLocaleAttributes } from '@/lib/content-locale'
 
+import type { QuizQuestionTranslation } from '../types'
+import MachineTranslationNote from './MachineTranslationNote'
+
 type QuestionTopicRef = components['schemas']['QuestionTopicRef']
 
 interface AnswerReviewCardProps {
@@ -13,6 +16,7 @@ interface AnswerReviewCardProps {
   questionText: string
   /** 問題文と解説で共有する翻訳 locale。省略時は本文から方向を自動判定する。 */
   contentLocale?: string
+  translation?: QuizQuestionTranslation
   topics: QuestionTopicRef[]
   isCorrect: boolean
   userAnswer: string | null
@@ -31,6 +35,7 @@ export default function AnswerReviewCard({
   questionNumber,
   questionText,
   contentLocale,
+  translation,
   topics,
   isCorrect,
   userAnswer,
@@ -82,6 +87,7 @@ export default function AnswerReviewCard({
         >
           {questionText}
         </p>
+        {translation && <MachineTranslationNote translation={translation} />}
 
         {/* Answer choices — yes_no タイプ固定。他タイプ対応時に拡張 */}
         <div className="grid grid-cols-2 gap-2" role="list">

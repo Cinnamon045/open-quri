@@ -269,6 +269,60 @@ describe('Quiz API Handler', () => {
     })
   })
 
+  describe('quiz_locale', () => {
+    const base = '/v1/courses/llm-2026s/lectures/lecture-01/quiz'
+
+    async function takeQuiz(quizLocale: string) {
+      const questions = await (await fetch(`${base}/questions?quiz_locale=${quizLocale}`)).json()
+      const response = await fetch(`${base}/sessions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quiz_locale: quizLocale,
+          answers: questions.map((q: { id: string }) => ({ question_id: q.id, answer: 'yes' })),
+        }),
+      })
+      return { questions, result: await response.json() }
+    }
+
+    it.each(['ja', 'en', 'es', 'fr', 'ar', 'hi', 'zh', 'ko', 'pt', 'de'])(
+      '%s: every question and explanation is in the chosen language, whatever the display language',
+      async (code) => {
+        setCurrentLocale('fr')
+        const { questions, result } = await takeQuiz(code)
+
+        expect(questions).toHaveLength(10)
+        for (const question of questions) expect(question.locale).toBe(code)
+        for (const answer of result.answers) {
+          expect(answer.locale).toBe(code)
+          expect(answer.explanation).toMatch(/\S/)
+        }
+      }
+    )
+
+    it('marks machine translations and returns the original, but not for original text', async () => {
+      const { questions: chinese } = await takeQuiz('zh')
+      for (const question of chinese) {
+        expect(question.translation).toMatchObject({ method: 'machine' })
+        expect(question.translation.source_locale).not.toBe('zh')
+        expect(question.translation.source_question_text).not.toBe(question.question_text)
+      }
+
+      const { questions: japanese } = await takeQuiz('ja')
+      expect(japanese[0]).not.toHaveProperty('translation')
+    })
+
+    it('never reveals the explanation before answering', async () => {
+      const { questions } = await takeQuiz('zh')
+      expect(JSON.stringify(questions)).not.toContain('explanation')
+    })
+
+    it('falls back and reports the actual language when there is no version', async () => {
+      const { questions } = await takeQuiz('it')
+      expect(['en', 'ja']).toContain(questions[0].locale)
+    })
+  })
+
   describe('locale 連動 (currentLocale)', () => {
     type SessionResponse = {
       answers: Array<{ question_text: string }>

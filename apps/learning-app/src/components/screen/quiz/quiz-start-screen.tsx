@@ -3,11 +3,18 @@ import { Info } from 'lucide-react'
 import { Button } from '@quri/ui/button'
 import { useTranslation } from '@/i18n/messages'
 import { getContentLocaleAttributes } from '@/lib/content-locale'
+import { QUIZ_LANGUAGES, getLanguageName } from '@/features/quiz'
+
+/** `partial`: some questions have no version in the chosen language and come in another one */
+export type QuizLanguageStatus = 'loading' | 'ready' | 'partial'
 
 interface QuizStartScreenProps {
   questionCount: number
   lectureTitle: string
   lectureTitleLocale?: string
+  quizLocale: string
+  languageStatus: QuizLanguageStatus
+  onQuizLocaleChange: (locale: string) => void
   onStart: () => void
   onBack: () => void
 }
@@ -16,6 +23,9 @@ export default function QuizStartScreen({
   questionCount,
   lectureTitle,
   lectureTitleLocale,
+  quizLocale,
+  languageStatus,
+  onQuizLocaleChange,
   onStart,
   onBack,
 }: QuizStartScreenProps) {
@@ -51,12 +61,36 @@ export default function QuizStartScreen({
           </ul>
         </div>
 
+        {/* Quiz language */}
+        <div className="space-y-2">
+          <label htmlFor="quiz-language" className="text-sm font-medium">
+            {t('quiz_start_language_label')}
+          </label>
+          <select
+            id="quiz-language"
+            value={quizLocale}
+            onChange={(e) => onQuizLocaleChange(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            {QUIZ_LANGUAGES.map((language) => (
+              <option key={language.code} value={language.code} lang={language.code}>
+                {language.local_label}
+              </option>
+            ))}
+          </select>
+          {languageStatus === 'partial' && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {t('quiz_start_language_unavailable', { language: getLanguageName(quizLocale) })}
+            </p>
+          )}
+        </div>
+
         {/* ボタン */}
         <div className="flex gap-3">
           <Button variant="outline" className="flex-1" onClick={onBack}>
             {t('quiz_start_back_button')}
           </Button>
-          <Button className="flex-1" onClick={onStart}>
+          <Button className="flex-1" onClick={onStart} disabled={languageStatus === 'loading'}>
             {t('quiz_start_begin_button')}
           </Button>
         </div>

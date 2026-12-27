@@ -307,6 +307,11 @@
   "quiz_start_skippable": "जिन प्रश्नों के उत्तर नहीं जानते, उन्हें छोड़ सकते हैं",
   "quiz_start_back_button": "पीछे",
   "quiz_start_begin_button": "जाँच शुरू करें",
+  "quiz_start_language_label": "प्रश्नों की भाषा",
+  "quiz_start_language_unavailable": "कुछ प्रश्न {language} में उपलब्ध नहीं हैं। वे दूसरी भाषा में दिखाए जाएँगे।",
+  "quiz_translation_machine_badge": "मशीनी अनुवाद",
+  "quiz_translation_show_original": "मूल पाठ दिखाएँ ({language})",
+  "quiz_translation_hide_original": "मूल पाठ छिपाएँ",
 
   "quiz_answer_question_label": "प्रश्न {number}",
   "quiz_answer_input_label": "उत्तर",

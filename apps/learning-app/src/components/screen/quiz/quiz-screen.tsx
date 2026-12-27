@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { ImmersiveLayout } from '@/components/layout/ImmersiveLayout'
 import QuizStartScreen from './quiz-start-screen'
+import type { QuizLanguageStatus } from './quiz-start-screen'
 import QuizAnswerScreen from './quiz-answer-screen'
 import QuizResultScreen from './quiz-result-screen'
 import type { QuizQuestionItem } from '@/features/quiz'
@@ -29,6 +30,9 @@ export type QuizView =
       lectureTitle: string
       lectureTitleLocale?: string
       questionCount: number
+      quizLocale: string
+      languageStatus: QuizLanguageStatus
+      onQuizLocaleChange: (locale: string) => void
       onStart: () => void
       onBack: () => void
     }
@@ -90,6 +94,9 @@ function QuizScreenContent({ view }: { view: QuizView }) {
           questionCount={view.questionCount}
           lectureTitle={view.lectureTitle}
           lectureTitleLocale={view.lectureTitleLocale}
+          quizLocale={view.quizLocale}
+          languageStatus={view.languageStatus}
+          onQuizLocaleChange={view.onQuizLocaleChange}
           onStart={view.onStart}
           onBack={view.onBack}
         />

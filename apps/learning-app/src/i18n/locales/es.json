@@ -307,6 +307,11 @@
   "quiz_start_skippable": "Puedes omitir las preguntas que no sepas responder",
   "quiz_start_back_button": "Atrás",
   "quiz_start_begin_button": "Iniciar autoevaluación",
+  "quiz_start_language_label": "Idioma de las preguntas",
+  "quiz_start_language_unavailable": "Algunas preguntas no están disponibles en {language}. Se muestran en otro idioma.",
+  "quiz_translation_machine_badge": "Traducción automática",
+  "quiz_translation_show_original": "Mostrar original ({language})",
+  "quiz_translation_hide_original": "Ocultar original",
 
   "quiz_answer_question_label": "Pregunta {number}",
   "quiz_answer_input_label": "Respuesta",

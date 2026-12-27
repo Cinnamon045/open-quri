@@ -4,6 +4,9 @@ import { Textarea } from '@quri/ui/textarea'
 import { Label } from '@quri/ui/label'
 import { useTranslation } from '@/i18n/messages'
 import { getContentLocaleAttributes } from '@/lib/content-locale'
+import type { QuizQuestionTranslation } from '../types'
+import MachineTranslationNote from './MachineTranslationNote'
+
 export type QuestionType = 'text' | 'yes_no' | 'single_choice' | 'multiple_choice'
 
 interface QuestionCardProps {
@@ -12,6 +15,7 @@ interface QuestionCardProps {
   questionText: string
   /** 問題本文の翻訳 locale。省略時は本文から方向を自動判定する。 */
   contentLocale?: string
+  translation?: QuizQuestionTranslation
   topicName?: string
   options?: string[]
   selectedAnswers: string[]
@@ -28,6 +32,7 @@ export default function QuestionCard({
   questionType,
   questionText,
   contentLocale,
+  translation,
   topicName,
   options = [],
   selectedAnswers,
@@ -69,6 +74,8 @@ export default function QuestionCard({
       <p {...getContentLocaleAttributes(contentLocale)} className="mb-4 text-base leading-relaxed">
         {questionText}
       </p>
+      {/* The key closes the original when the next question appears */}
+      {translation && <MachineTranslationNote key={questionNumber} translation={translation} />}
 
       {/* Answer area */}
       {questionType === 'text' && (

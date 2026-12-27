@@ -2,10 +2,10 @@ import { useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useViewTransitionNavigate as useNavigate } from '@/lib/useViewTransitionNavigate'
 import { ErrorBoundary } from 'react-error-boundary'
-import { useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
 import { useApi, useClient } from '@/lib/api-context'
 import { isApiError } from '@/lib/api'
-import { useQuizStore } from '@/features/quiz'
+import { hasQuestionInOtherLanguage, useQuizStore } from '@/features/quiz'
 import type { AnswerRecord, QuizQuestionItem } from '@/features/quiz'
 import { QuizScreen } from '@/components/screen/quiz/quiz-screen'
 import type { QuizView } from '@/components/screen/quiz/quiz-screen'
@@ -13,6 +13,7 @@ import ErrorFallback from '@/components/ErrorFallback'
 import type { components } from '@quri/contracts/types'
 import { useTranslation } from '@/i18n/messages'
 import { trackEvent } from '@/lib/analytics'
+import { useLocaleStore } from '@/stores/localeStore'
 
 type QuizSessionResponse = components['schemas']['QuizSessionResponse']
 type QuizAnswerInput = components['schemas']['QuizAnswerInput']
@@ -30,6 +31,10 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
   const $api = useApi()
   const client = useClient()
   const queryClient = useQueryClient()
+  const displayLocale = useLocaleStore((s) => s.locale)
+  // null until the learner chooses, so that a late display language still becomes the default
+  const [chosenQuizLocale, setChosenQuizLocale] = useState<string | null>(null)
+  const quizLocale = chosenQuizLocale ?? displayLocale
   const [phase, setPhase] = useState<QuizPhase>('start')
   const [abortDialogOpen, setAbortDialogOpen] = useState(false)
   const [sessionResult, setSessionResult] = useState<QuizSessionResponse | null>(null)
@@ -72,6 +77,7 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
   const {
     data: questions,
     error: questionsError,
+    isPlaceholderData: isLanguageLoading,
     refetch,
   } = $api.useQuery(
     'get',
@@ -79,9 +85,12 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
     {
       params: {
         path: { course_slug: courseSlug, lecture_slug: lectureSlug },
+        query: { quiz_locale: quizLocale },
       },
     },
     {
+      // Keep the start screen in place while the questions for another language load
+      placeholderData: keepPreviousData,
       staleTime: Infinity,
       gcTime: 0,
       refetchOnWindowFocus: false,
@@ -95,6 +104,7 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
         id: q.id,
         question_text: q.question_text,
         locale: q.locale,
+        translation: q.translation,
         question_type: q.question_type,
         topics: q.topics,
       })),
@@ -132,7 +142,7 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
         params: {
           path: { course_slug: courseSlug, lecture_slug: lectureSlug },
         },
-        body: { answers: quizAnswers },
+        body: { answers: quizAnswers, quiz_locale: quizLocale },
       })
 
       if (apiError || !response?.ok) {
@@ -323,6 +333,13 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
       lectureTitle: lecture.title,
       lectureTitleLocale: lecture.title_locale,
       questionCount: quizQuestions.length,
+      quizLocale,
+      languageStatus: isLanguageLoading
+        ? 'loading'
+        : hasQuestionInOtherLanguage(quizQuestions, quizLocale)
+          ? 'partial'
+          : 'ready',
+      onQuizLocaleChange: setChosenQuizLocale,
       onStart: () => {
         resetQuizSessionCorrelationId()
         reset()

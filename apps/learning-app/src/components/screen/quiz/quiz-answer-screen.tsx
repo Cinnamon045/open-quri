@@ -133,6 +133,7 @@ export default function QuizAnswerScreen({
           questionType={currentQuestion.question_type}
           questionText={currentQuestion.question_text}
           contentLocale={currentQuestion.locale}
+          translation={currentQuestion.translation}
           topicName={
             currentQuestion.topics[0] != null
               ? (resolveTopicName(

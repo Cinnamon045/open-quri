@@ -321,6 +321,11 @@
   "quiz_start_skippable": "يمكنك تخطي الأسئلة التي لا تعرف إجابتها",
   "quiz_start_back_button": "رجوع",
   "quiz_start_begin_button": "بدء الاختبار",
+  "quiz_start_language_label": "لغة الأسئلة",
+  "quiz_start_language_unavailable": "بعض الأسئلة غير متوفرة باللغة المختارة ({language}). ستظهر بلغة أخرى.",
+  "quiz_translation_machine_badge": "ترجمة آلية",
+  "quiz_translation_show_original": "عرض النص الأصلي ({language})",
+  "quiz_translation_hide_original": "إخفاء النص الأصلي",
 
   "quiz_answer_question_label": "س{number}",
   "quiz_answer_input_label": "الإجابة",

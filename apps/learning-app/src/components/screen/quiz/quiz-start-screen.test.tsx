@@ -6,6 +6,9 @@ describe('QuizStartScreen', () => {
   const defaultProps = {
     questionCount: 10,
     lectureTitle: '第2回 Transformer アーキテクチャ',
+    quizLocale: 'ja',
+    languageStatus: 'ready' as const,
+    onQuizLocaleChange: vi.fn(),
     onStart: vi.fn(),
     onBack: vi.fn(),
   }
@@ -61,6 +64,28 @@ describe('QuizStartScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: '戻る' }))
 
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports the chosen quiz language', () => {
+    const onQuizLocaleChange = vi.fn()
+    render(<QuizStartScreen {...defaultProps} onQuizLocaleChange={onQuizLocaleChange} />)
+
+    fireEvent.change(screen.getByLabelText('出題言語'), { target: { value: 'zh' } })
+
+    expect(onQuizLocaleChange).toHaveBeenCalledWith('zh')
+  })
+
+  it('cannot start while the questions for the new language are loading', () => {
+    render(<QuizStartScreen {...defaultProps} languageStatus="loading" />)
+
+    expect(screen.getByRole('button', { name: 'チェックを開始' })).toBeDisabled()
+  })
+
+  it('says so when some questions are not available in the chosen language', () => {
+    render(<QuizStartScreen {...defaultProps} quizLocale="zh" languageStatus="partial" />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('简体中文版がない問題があります')
+    expect(screen.getByRole('button', { name: 'チェックを開始' })).toBeEnabled()
   })
 
   it('異なる出題数を表示できる', () => {

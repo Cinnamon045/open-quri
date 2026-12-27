@@ -321,6 +321,11 @@
   "quiz_start_skippable": "You can skip questions you don't know",
   "quiz_start_back_button": "Back",
   "quiz_start_begin_button": "Start the check",
+  "quiz_start_language_label": "Quiz language",
+  "quiz_start_language_unavailable": "Some questions are not available in {language}. They are shown in another language.",
+  "quiz_translation_machine_badge": "Machine translated",
+  "quiz_translation_show_original": "Show original ({language})",
+  "quiz_translation_hide_original": "Hide original",
 
   "quiz_answer_question_label": "Q{number}",
   "quiz_answer_input_label": "Answer",

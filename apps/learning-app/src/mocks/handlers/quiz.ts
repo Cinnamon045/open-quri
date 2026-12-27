@@ -1,5 +1,7 @@
 import { http, HttpResponse, delay } from 'msw'
 
+import { isLocale } from '@/stores/localeStore'
+import { quizTranslations, type QuizTranslationRows } from '../data/quizTranslations'
 import { resolveLocalizedSelection, type Localized } from './users'
 
 // 問題本文と解説は同じ選択済み翻訳行から返し、その本文の locale を付与する
@@ -49,6 +51,8 @@ const topics = {
 // 一部の問題は ja のみ / en のみにして 2 段フォールバックを再現する
 const mockQuizQuestions: Array<{
   id: string
+  /** Versions served when the learner asks for a quiz language */
+  translations: QuizTranslationRows
   texts: Localized
   explanations?: Localized
   correct_answer: 'yes' | 'no'
@@ -57,6 +61,7 @@ const mockQuizQuestions: Array<{
 }> = [
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.transformerParallel,
     texts: {
       ja: 'Transformerアーキテクチャは、RNNと異なり並列計算が可能である。',
       en: 'Unlike RNNs, the Transformer architecture allows parallel computation.',
@@ -72,6 +77,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.gptEncoderOnly,
     texts: {
       ja: 'GPTシリーズはEncoder-only Transformerを採用している。',
       en: 'The GPT series adopts an encoder-only Transformer.',
@@ -86,6 +92,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.selfAttention,
     texts: {
       ja: 'Self-Attentionでは、入力シーケンス内の各トークンが他のすべてのトークンと関連性を計算する。',
       en: 'In self-attention, each token in the input sequence computes relevance with every other token.',
@@ -96,6 +103,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.bertDirection,
     texts: {
       ja: 'BERTは左から右へ一方向にトークンを処理するモデルである。',
       en: 'BERT processes tokens unidirectionally from left to right.',
@@ -106,6 +114,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.fineTuning,
     // ja のみ: en 表示時は ja 本文にフォールバックする。
     texts: {
       ja: 'ファインチューニングでは、事前学習済みモデルの重みを初期値として使用する。',
@@ -116,6 +125,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.rlhf,
     texts: {
       ja: 'RLHF（人間のフィードバックによる強化学習）は、LLMの出力を人間の好みに合わせるために用いられる。',
       en: 'RLHF (reinforcement learning from human feedback) is used to align LLM outputs with human preferences.',
@@ -126,6 +136,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.rag,
     texts: {
       ja: 'RAG（検索拡張生成）は、外部知識ベースを参照せずに回答を生成する手法である。',
       en: 'RAG (retrieval-augmented generation) generates answers without referencing an external knowledge base.',
@@ -136,6 +147,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.bpe,
     texts: {
       ja: 'BPE（バイトペアエンコーディング）はサブワード単位でテキストをトークン化する手法である。',
       en: 'BPE (byte pair encoding) tokenizes text at the subword level.',
@@ -146,6 +158,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.chainOfThought,
     texts: {
       ja: 'Chain-of-Thought（CoT）プロンプティングは、LLMが段階的に推論するよう促す技法である。',
       en: 'Chain-of-Thought (CoT) prompting encourages an LLM to reason step by step.',
@@ -156,6 +169,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.positionalEncoding,
     // en のみ: ja 表示時は en 本文にフォールバックする。
     texts: {
       en: 'Positional encoding gives the Transformer model information about the sequential position of tokens.',
@@ -166,6 +180,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.lora,
     texts: {
       ja: 'LoRA（Low-Rank Adaptation）は、モデル全体ではなく少数のパラメータを追加・更新することでファインチューニングを効率化する手法である。',
       en: 'LoRA (Low-Rank Adaptation) makes fine-tuning efficient by adding and updating a small number of parameters instead of the whole model.',
@@ -176,6 +191,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.hallucination,
     texts: {
       ja: 'ハルシネーション（Hallucination）とは、LLMが事実と異なる情報を自信を持って生成する現象を指す。',
       en: 'Hallucination refers to an LLM confidently generating information that is factually incorrect.',
@@ -186,6 +202,7 @@ const mockQuizQuestions: Array<{
   },
   {
     id: crypto.randomUUID(),
+    translations: quizTranslations.fewShot,
     texts: {
       ja: 'Few-shotプロンプティングでは、モデルに少数の例示を与えることでタスクを説明する。',
       en: 'Few-shot prompting explains a task by giving the model a small number of examples.',
@@ -204,9 +221,46 @@ interface QuizAnswerInput {
 
 interface SubmitQuizRequest {
   answers: QuizAnswerInput[]
+  quiz_locale?: string
 }
 
-function selectedQuizRow(question: (typeof mockQuizQuestions)[number], includeExplanation = false) {
+/** The question in the chosen quiz language, or undefined when it has no such version. */
+function translatedQuizRow(
+  question: (typeof mockQuizQuestions)[number],
+  quizLocale: string,
+  includeExplanation: boolean
+) {
+  const row = question.translations[quizLocale]
+  if (!row) return undefined
+  const [translatedText, explanation] = row
+  const sourceLocale = question.texts.ja === undefined ? 'en' : 'ja'
+  const sourceText = question.texts[sourceLocale] ?? ''
+  return {
+    question_text: translatedText ?? question.texts[quizLocale] ?? '',
+    locale: quizLocale,
+    ...(quizLocale === sourceLocale
+      ? {}
+      : {
+          translation: {
+            method: 'machine' as const,
+            source_locale: sourceLocale,
+            source_question_text: sourceText,
+          },
+        }),
+    ...(includeExplanation ? { explanation } : {}),
+  }
+}
+
+function selectedQuizRow(
+  question: (typeof mockQuizQuestions)[number],
+  { includeExplanation = false, quizLocale }: { includeExplanation?: boolean; quizLocale?: string }
+) {
+  const translated =
+    quizLocale === undefined
+      ? undefined
+      : translatedQuizRow(question, quizLocale, includeExplanation)
+  if (translated) return translated
+
   const selection = resolveLocalizedSelection(question.texts)
   return {
     question_text: selection.text,
@@ -224,39 +278,45 @@ function selectedQuizRow(question: (typeof mockQuizQuestions)[number], includeEx
 const questionById = new Map(mockQuizQuestions.map((question) => [question.id, question]))
 
 export const quizHandlers = [
-  http.get('/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/questions', async ({ params }) => {
-    const { lectureSlug } = params as { courseSlug: string; lectureSlug: string }
-    await delay(200)
+  http.get(
+    '/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/questions',
+    async ({ params, request }) => {
+      const { lectureSlug } = params as { courseSlug: string; lectureSlug: string }
+      await delay(200)
 
-    // 404: 存在しない講義
-    if (lectureSlug === 'not-found-lecture') {
-      return HttpResponse.json({ detail: 'Lecture not found' }, { status: 404 })
+      // 404: 存在しない講義
+      if (lectureSlug === 'not-found-lecture') {
+        return HttpResponse.json({ detail: 'Lecture not found' }, { status: 404 })
+      }
+
+      // 422: 問題数不足
+      if (lectureSlug === 'insufficient-questions') {
+        return HttpResponse.json(
+          { detail: 'At least 10 published questions are required, but only 5 found' },
+          { status: 422 }
+        )
+      }
+
+      // 先頭2問は locale フォールバック確認用に固定し、残りはランダムにする
+      const shuffled = [...mockQuizQuestions.slice(2)].sort(() => Math.random() - 0.5)
+      const selected = [...mockQuizQuestions.slice(0, 2), ...shuffled.slice(0, 8)]
+
+      const requestedLocale = new URL(request.url).searchParams.get('quiz_locale')
+      const quizLocale = isLocale(requestedLocale) ? requestedLocale : undefined
+
+      // question_text は表示言語で解決した単一フィールドで返し、その本文を選んだ翻訳行の locale を添える
+      const payload = selected.map((q) => ({
+        id: q.id,
+        ...selectedQuizRow(q, { quizLocale }),
+        question_type: q.question_type,
+        topics: q.topics,
+      }))
+
+      return HttpResponse.json(payload, {
+        headers: { 'Cache-Control': 'no-store' },
+      })
     }
-
-    // 422: 問題数不足
-    if (lectureSlug === 'insufficient-questions') {
-      return HttpResponse.json(
-        { detail: 'At least 10 published questions are required, but only 5 found' },
-        { status: 422 }
-      )
-    }
-
-    // 先頭2問は locale フォールバック確認用に固定し、残りはランダムにする
-    const shuffled = [...mockQuizQuestions.slice(2)].sort(() => Math.random() - 0.5)
-    const selected = [...mockQuizQuestions.slice(0, 2), ...shuffled.slice(0, 8)]
-
-    // question_text は表示言語で解決した単一フィールドで返し、その本文を選んだ翻訳行の locale を添える
-    const payload = selected.map((q) => ({
-      id: q.id,
-      ...selectedQuizRow(q),
-      question_type: q.question_type,
-      topics: q.topics,
-    }))
-
-    return HttpResponse.json(payload, {
-      headers: { 'Cache-Control': 'no-store' },
-    })
-  }),
+  ),
 
   http.post(
     '/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/sessions',
@@ -301,7 +361,7 @@ export const quizHandlers = [
 
         return {
           question_id: r.question_id,
-          ...selectedQuizRow(question, true),
+          ...selectedQuizRow(question, { includeExplanation: true, quizLocale: body.quiz_locale }),
           question_type: 'yes_no' as const,
           is_skipped: isSkipped,
           is_correct: isCorrect,
@@ -376,7 +436,7 @@ export const quizHandlers = [
       const userAnswer = isCorrect ? correctAnswer : correctAnswer === 'yes' ? 'no' : 'yes'
       return {
         question_id: question.id,
-        ...selectedQuizRow(question, true),
+        ...selectedQuizRow(question, { includeExplanation: true }),
         question_type: 'yes_no' as const,
         is_skipped: false,
         is_correct: isCorrect,

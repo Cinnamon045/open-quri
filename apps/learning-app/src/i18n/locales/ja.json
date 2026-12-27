@@ -321,6 +321,11 @@
   "quiz_start_skippable": "わからない問題はスキップできます",
   "quiz_start_back_button": "戻る",
   "quiz_start_begin_button": "チェックを開始",
+  "quiz_start_language_label": "出題言語",
+  "quiz_start_language_unavailable": "{language}版がない問題があります。その問題は別の言語で表示されます。",
+  "quiz_translation_machine_badge": "機械翻訳",
+  "quiz_translation_show_original": "原文を表示（{language}）",
+  "quiz_translation_hide_original": "原文を隠す",
 
   "quiz_answer_question_label": "問{number}",
   "quiz_answer_input_label": "回答",

@@ -185,6 +185,25 @@ describe('QuizPage', () => {
   })
 
   describe('回答フロー', () => {
+    it('starts in the display language and requests the questions again when it changes', async () => {
+      setupMocks()
+      renderQuizPage()
+
+      const select = await screen.findByLabelText('出題言語')
+      expect(select).toHaveValue('ja')
+      fireEvent.change(select, { target: { value: 'zh' } })
+
+      await waitFor(() => {
+        const locales = mockApiGet.mock.calls
+          .filter(([url]) => String(url).includes('/quiz/questions'))
+          .map(([, init]) => init.params.query.quiz_locale)
+        expect(locales).toEqual(['ja', 'zh'])
+      })
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'チェックを開始' })).toBeEnabled()
+      )
+    })
+
     it('「テストを開始」を押すと1問目が表示される', async () => {
       setupMocks()
 

@@ -1,5 +1,6 @@
 import { Button } from '@quri/ui/button'
 import { ResultSummary, AnswerReviewCard } from '@/features/quiz'
+import type { QuizQuestionTranslation } from '@/features/quiz'
 import { useTranslation } from '@/i18n/messages'
 import { resolveTopicName } from '@/lib/i18n'
 import { useLocaleStore } from '@/stores/localeStore'
@@ -17,6 +18,7 @@ export interface QuizResultAnswer {
   question_id: string
   question_text: string
   locale?: string
+  translation?: QuizQuestionTranslation
   topics: Array<{ slug: string; names: Array<{ locale: 'ja' | 'en'; name: string }> }>
   is_skipped: boolean
   is_correct: boolean
@@ -85,6 +87,7 @@ export default function QuizResultScreen({ result, onRetry, onBack }: QuizResult
               questionNumber={index + 1}
               questionText={answer.question_text}
               contentLocale={answer.locale}
+              translation={answer.translation}
               topics={answer.topics}
               isCorrect={answer.is_correct}
               userAnswer={answer.answer ?? null}

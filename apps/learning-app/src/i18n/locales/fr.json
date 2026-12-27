@@ -307,6 +307,11 @@
   "quiz_start_skippable": "Vous pouvez passer les questions dont vous ne connaissez pas la réponse",
   "quiz_start_back_button": "Retour",
   "quiz_start_begin_button": "Commencer le test",
+  "quiz_start_language_label": "Langue des questions",
+  "quiz_start_language_unavailable": "Certaines questions ne sont pas disponibles en {language}. Elles sont affichées dans une autre langue.",
+  "quiz_translation_machine_badge": "Traduction automatique",
+  "quiz_translation_show_original": "Afficher l'original ({language})",
+  "quiz_translation_hide_original": "Masquer l'original",
 
   "quiz_answer_question_label": "Question {number}",
   "quiz_answer_input_label": "Réponse",
