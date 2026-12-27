@@ -220,3 +220,105 @@ QuizSummaryResponse:
       items:
         $ref: '#/TopicScore'
       description: 最高点セッションのトピック別正答集計（未受験時は空配列）
+RecordedQuizAnswer:
+  type: object
+  required:
+    - id
+    - session_id
+    - lecture_slug
+    - question_id
+    - question_text
+    - topics
+    - is_correct
+    - is_skipped
+    - has_translation_problem
+    - answered_at
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Recorded answer ID
+    session_id:
+      type: string
+      format: uuid
+      description: Quiz session the answer belongs to
+    lecture_slug:
+      type: string
+      description: Lecture the quiz belongs to
+    question_id:
+      type: string
+      format: uuid
+      description: Question ID. The same in every language, so that answers in different languages can be compared.
+    question_text:
+      type: string
+      description: Question text as the learner saw it
+    locale:
+      $ref: users.yaml#/DisplayLocale
+      description: Language of question_text. Omitted when unknown.
+    translation:
+      $ref: '#/QuizQuestionTranslation'
+    topics:
+      type: array
+      items:
+        $ref: questions.yaml#/QuestionTopicRef
+      description: Topics of the question
+    is_correct:
+      type: boolean
+      description: Whether the answer was correct. False for a skipped question.
+    is_skipped:
+      type: boolean
+      description: Whether the question was skipped
+    has_translation_problem:
+      type: boolean
+      description: The learner says the answer was wrong because of the translation
+    answered_at:
+      type: string
+      format: date-time
+      description: When the quiz was submitted
+ConfidenceLevel:
+  type: string
+  enum:
+    - low
+    - medium
+    - high
+TopicConfidence:
+  type: object
+  required:
+    - topic_slug
+    - confidence
+  properties:
+    topic_slug:
+      type: string
+      description: トピックのslug
+    confidence:
+      $ref: '#/ConfidenceLevel'
+QuizProgressResponse:
+  type: object
+  required:
+    - answers
+    - topic_confidences
+  properties:
+    answers:
+      type: array
+      items:
+        $ref: '#/RecordedQuizAnswer'
+      description: All recorded answers, oldest first
+    topic_confidences:
+      type: array
+      items:
+        $ref: '#/TopicConfidence'
+      description: Confidence for the topics the learner has rated
+SetTranslationProblemRequest:
+  type: object
+  required:
+    - has_translation_problem
+  properties:
+    has_translation_problem:
+      type: boolean
+SetTopicConfidenceRequest:
+  type: object
+  required:
+    - confidence
+  properties:
+    confidence:
+      $ref: '#/ConfidenceLevel'

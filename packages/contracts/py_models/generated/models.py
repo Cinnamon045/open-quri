@@ -322,6 +322,59 @@ class QuizSummaryResponse(BaseModel):
     ]
 
 
+class RecordedQuizAnswer(BaseModel):
+    id: Annotated[UUID, Field(description="Recorded answer ID")]
+    session_id: Annotated[UUID, Field(description="Quiz session the answer belongs to")]
+    lecture_slug: Annotated[str, Field(description="Lecture the quiz belongs to")]
+    question_id: Annotated[
+        UUID,
+        Field(
+            description="Question ID. The same in every language, so that answers in different languages can be compared."
+        ),
+    ]
+    question_text: Annotated[
+        str, Field(description="Question text as the learner saw it")
+    ]
+    locale: Annotated[
+        DisplayLocale | None,
+        Field(description="Language of question_text. Omitted when unknown."),
+    ] = None
+    translation: QuizQuestionTranslation | None = None
+    topics: Annotated[
+        list[QuestionTopicRef], Field(description="Topics of the question")
+    ]
+    is_correct: Annotated[
+        bool,
+        Field(
+            description="Whether the answer was correct. False for a skipped question."
+        ),
+    ]
+    is_skipped: Annotated[bool, Field(description="Whether the question was skipped")]
+    has_translation_problem: Annotated[
+        bool,
+        Field(
+            description="The learner says the answer was wrong because of the translation"
+        ),
+    ]
+    answered_at: Annotated[
+        AwareDatetime, Field(description="When the quiz was submitted")
+    ]
+
+
+class ConfidenceLevel(StrEnum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+
+
+class SetTranslationProblemRequest(BaseModel):
+    has_translation_problem: bool
+
+
+class SetTopicConfidenceRequest(BaseModel):
+    confidence: ConfidenceLevel
+
+
 class RecommendedTopic(BaseModel):
     slug: Annotated[
         str, Field(description="トピックのslug", examples=["linear-algebra"])
@@ -916,6 +969,11 @@ class QuizSessionResponse(BaseModel):
     topic_scores: Annotated[list[TopicScore], Field(description="トピック別スコア")]
 
 
+class TopicConfidence(BaseModel):
+    topic_slug: Annotated[str, Field(description="トピックのslug")]
+    confidence: ConfidenceLevel
+
+
 class Location(BaseModel):
     segments: Annotated[
         list[LocationSegment], Field(description="ユーザーの現在地を表すセグメント配列")
@@ -1157,6 +1215,17 @@ class Annotation(RootModel[Note]):
             description="教材に書いたメモ。`kind` が種類を表し、項目は種類ごとに違う。今の種類は `note`（付箋）だけで、種類は今後増える。\nクライアントは、対応していない `kind` のメモを表示せずに無視する\n",
             discriminator="kind",
         ),
+    ]
+
+
+class QuizProgressResponse(BaseModel):
+    answers: Annotated[
+        list[RecordedQuizAnswer],
+        Field(description="All recorded answers, oldest first"),
+    ]
+    topic_confidences: Annotated[
+        list[TopicConfidence],
+        Field(description="Confidence for the topics the learner has rated"),
     ]
 
 

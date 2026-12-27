@@ -714,6 +714,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/courses/{course_slug}/quiz/my-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the evidence behind the learner's own progress in a course
+         * @description Returns every quiz answer the learner has recorded in the course and how confident they
+         *     say they are per topic. Progress is calculated from these by the client, so that each
+         *     result can be shown together with the answers behind it.
+         */
+        get: operations["getMyQuizProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quiz/my-answers/{answer_id}/translation-problem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say whether an answer was wrong because of the translation
+         * @description The answer is kept, but is not counted towards progress while the flag is set.
+         */
+        put: operations["setQuizAnswerTranslationProblem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/courses/{course_slug}/topics/{topic_slug}/my-confidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record how confident the learner feels about a topic
+         * @description Kept apart from quiz results and never changes them.
+         */
+        put: operations["setTopicConfidence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1114,6 +1176,18 @@ export interface components {
             attempt_count: number;
             /** @description 最高点セッションのトピック別正答集計（未受験時は空配列） */
             topic_scores: components["schemas"]["TopicScore"][];
+        };
+        QuizProgressResponse: {
+            /** @description All recorded answers, oldest first */
+            answers: components["schemas"]["RecordedQuizAnswer"][];
+            /** @description Confidence for the topics the learner has rated */
+            topic_confidences: components["schemas"]["TopicConfidence"][];
+        };
+        SetTranslationProblemRequest: {
+            has_translation_problem: boolean;
+        };
+        SetTopicConfidenceRequest: {
+            confidence: components["schemas"]["ConfidenceLevel"];
         };
         RecommendedTopic: {
             /**
@@ -1909,6 +1983,50 @@ export interface components {
             correct_count: number;
             /** @description 出題数 */
             total_count: number;
+        };
+        RecordedQuizAnswer: {
+            /**
+             * Format: uuid
+             * @description Recorded answer ID
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Quiz session the answer belongs to
+             */
+            session_id: string;
+            /** @description Lecture the quiz belongs to */
+            lecture_slug: string;
+            /**
+             * Format: uuid
+             * @description Question ID. The same in every language, so that answers in different languages can be compared.
+             */
+            question_id: string;
+            /** @description Question text as the learner saw it */
+            question_text: string;
+            /** @description Language of question_text. Omitted when unknown. */
+            locale?: components["schemas"]["DisplayLocale"];
+            translation?: components["schemas"]["QuizQuestionTranslation"];
+            /** @description Topics of the question */
+            topics: components["schemas"]["QuestionTopicRef"][];
+            /** @description Whether the answer was correct. False for a skipped question. */
+            is_correct: boolean;
+            /** @description Whether the question was skipped */
+            is_skipped: boolean;
+            /** @description The learner says the answer was wrong because of the translation */
+            has_translation_problem: boolean;
+            /**
+             * Format: date-time
+             * @description When the quiz was submitted
+             */
+            answered_at: string;
+        };
+        /** @enum {string} */
+        ConfidenceLevel: "low" | "medium" | "high";
+        TopicConfidence: {
+            /** @description トピックのslug */
+            topic_slug: string;
+            confidence: components["schemas"]["ConfidenceLevel"];
         };
     };
     responses: {
@@ -3635,6 +3753,153 @@ export interface operations {
             };
             /** @description 不正なslug形式 */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getMyQuizProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description コースのslug */
+                course_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded answers and confidence. Both lists are empty before the first quiz. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizProgressResponse"];
+                };
+            };
+            /** @description 認証エラー（トークンが無効または期限切れ） */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description いずれのコースにも所属していない */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description コースが存在しない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setQuizAnswerTranslationProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Recorded answer ID */
+                answer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTranslationProblemRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 認証エラー（トークンが無効または期限切れ） */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The answer does not exist or belongs to another learner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    setTopicConfidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description コースのslug */
+                course_slug: string;
+                /** @description トピックのslug */
+                topic_slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTopicConfidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 認証エラー（トークンが無効または期限切れ） */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description いずれのコースにも所属していない */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description コースまたはトピックが存在しない */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

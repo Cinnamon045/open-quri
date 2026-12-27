@@ -34,3 +34,10 @@ class TestQuizStubs:
         assert data["topic_scores"] == []
         assert data["best_score"] is None
         assert data["latest_score"] is None
+
+    async def test_my_progress_is_empty_before_quizzes_are_supported(
+        self, client: AsyncClient
+    ) -> None:
+        response = await client.get("/v1/courses/ml-basics/quiz/my-progress")
+        assert response.status_code == 200
+        assert response.json() == {"answers": [], "topic_confidences": []}

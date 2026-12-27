@@ -7,7 +7,12 @@ open-quri ではクイズ出題機能を実装しない。
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from py_models import QuizSessionListItem, QuizSummaryResponse, SubmitQuizRequest
+from py_models import (
+    QuizProgressResponse,
+    QuizSessionListItem,
+    QuizSummaryResponse,
+    SubmitQuizRequest,
+)
 
 router = APIRouter(tags=["quiz"])
 
@@ -67,3 +72,9 @@ async def get_quiz_summary(course_slug: str, lecture_slug: str) -> QuizSummaryRe
         attempt_count=0,
         topic_scores=[],
     )
+
+
+@router.get("/v1/courses/{course_slug}/quiz/my-progress")
+async def get_my_quiz_progress(course_slug: str) -> QuizProgressResponse:
+    """Progress evidence (stub: this server cannot record quiz answers yet)"""
+    return QuizProgressResponse(answers=[], topic_confidences=[])

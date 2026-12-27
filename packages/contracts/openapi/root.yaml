@@ -1712,6 +1712,146 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       x-authz-gate: exists(course[member])
       x-authz-filter: course[member] & quiz-session[owner]
+  /v1/courses/{course_slug}/quiz/my-progress:
+    get:
+      operationId: getMyQuizProgress
+      summary: Get the evidence behind the learner's own progress in a course
+      description: |
+        Returns every quiz answer the learner has recorded in the course and how confident they
+        say they are per topic. Progress is calculated from these by the client, so that each
+        result can be shown together with the answers behind it.
+      tags:
+        - quiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: course_slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          description: コースのslug
+      responses:
+        '200':
+          description: Recorded answers and confidence. Both lists are empty before the first quiz.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizProgressResponse'
+        '401':
+          description: 認証エラー（トークンが無効または期限切れ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: いずれのコースにも所属していない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: コースが存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-authz-gate: exists(course[member])
+      x-authz-filter: course[member] & quiz-session[owner]
+  /v1/quiz/my-answers/{answer_id}/translation-problem:
+    put:
+      operationId: setQuizAnswerTranslationProblem
+      summary: Say whether an answer was wrong because of the translation
+      description: The answer is kept, but is not counted towards progress while the flag is set.
+      tags:
+        - quiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: answer_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Recorded answer ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTranslationProblemRequest'
+      responses:
+        '204':
+          description: Saved
+        '401':
+          description: 認証エラー（トークンが無効または期限切れ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The answer does not exist or belongs to another learner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-authz-gate: exists(course[member])
+      x-authz-filter: quiz-session[owner]
+  /v1/courses/{course_slug}/topics/{topic_slug}/my-confidence:
+    put:
+      operationId: setTopicConfidence
+      summary: Record how confident the learner feels about a topic
+      description: Kept apart from quiz results and never changes them.
+      tags:
+        - quiz
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: course_slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          description: コースのslug
+        - name: topic_slug
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          description: トピックのslug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTopicConfidenceRequest'
+      responses:
+        '204':
+          description: Saved
+        '401':
+          description: 認証エラー（トークンが無効または期限切れ）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: いずれのコースにも所属していない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: コースまたはトピックが存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-authz-gate: exists(course[member])
+      x-authz-filter: course[member]
 components:
   parameters:
     DocumentId:
@@ -1762,6 +1902,12 @@ components:
       $ref: schemas/quiz.yaml#/QuizSessionListItem
     QuizSummaryResponse:
       $ref: schemas/quiz.yaml#/QuizSummaryResponse
+    QuizProgressResponse:
+      $ref: schemas/quiz.yaml#/QuizProgressResponse
+    SetTranslationProblemRequest:
+      $ref: schemas/quiz.yaml#/SetTranslationProblemRequest
+    SetTopicConfidenceRequest:
+      $ref: schemas/quiz.yaml#/SetTopicConfidenceRequest
     RecommendedTopic:
       $ref: schemas/topics.yaml#/RecommendedTopic
     ErrorResponse:
