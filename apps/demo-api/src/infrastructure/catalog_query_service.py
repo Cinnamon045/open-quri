@@ -12,11 +12,15 @@ from py_models import (
     LectureListItem,
     MaterialDetail,
     MaterialListItem,
+    TopicListItem,
 )
 from py_models.generated.models import DocumentType, FileType, IndexingStatus
 from quri_chat_core.domain.errors import ScopeResolutionError
 from quri_chat_core.domain.value_objects.resolved_scope import ResolvedScope
 from quri_chat_core.domain.value_objects.scope import CourseScope, LectureScope, Scope
+
+from src.application.quiz_taking import topic_ref
+from src.infrastructure.repositories.quiz_repository import SqliteQuizRepository
 
 # 教材の改訂日時プレースホルダー（index.sqlite は改訂日を持たない）
 _FIXED_REVISED_AT = datetime(2024, 1, 1, tzinfo=UTC)
@@ -43,8 +47,11 @@ class CatalogQueryService:
     すべての公開メソッドは asyncio.to_thread 経由で同期 SQLite を呼び出す。
     """
 
-    def __init__(self, conn: sqlite3.Connection, *, public_base_url: str):
+    def __init__(
+        self, conn: sqlite3.Connection, *, public_base_url: str, quizzes: SqliteQuizRepository
+    ):
         self._conn = conn
+        self._quizzes = quizzes
         self._public_base_url = public_base_url.rstrip("/")
 
     def _content_url(self, file_name: str) -> str:
@@ -131,8 +138,8 @@ class CatalogQueryService:
             start_date=None,
             # リファレンス実装の agent は講師への質問機能を持たないため常に無効。
             instructor_question_enabled=False,
-            # リファレンス実装はクイズ出題機能を持たない（quiz API は 422 スタブ）ため常に無効。
-            quiz_disabled=True,
+            # Hide quizzes until scripts/quizzes.py has made at least one
+            quiz_disabled=not self._quizzes.lectures_with_quiz(slug),
         )
 
     def _get_lectures_sync(self, course_slug: str) -> list[LectureListItem] | None:
@@ -154,12 +161,18 @@ class CatalogQueryService:
         ).fetchone()
         if row is None:
             return None
+        questions = self._quizzes.active_questions(course_slug, lecture_slug).values()
+        topics = {question.topic.slug: question.topic for question in questions}
         return LectureDetail(
             slug=row["slug"],
             title=row["title"],
             scheduled_at=None,
-            topics=[],  # type: ignore[arg-type]  # index.sqlite にトピック情報なし
-            is_quiz_available=False,
+            # index.sqlite has no topics, so they come from the quiz
+            topics=[
+                TopicListItem.model_validate(topic_ref(topic).model_dump())
+                for topic in topics.values()
+            ],
+            is_quiz_available=lecture_slug in self._quizzes.lectures_with_quiz(course_slug),
         )
 
     def _material_list_item_from_row(

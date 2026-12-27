@@ -16,11 +16,14 @@ from quri_chat_core.retriever import build_retrieval_tool_factory
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.application.chat import ChatUseCase
+from src.application.quiz_taking import QuizService
 from src.config import AgentSettings, LlmProviderName
 from src.infrastructure.catalog_query_service import CatalogQueryService
 from src.infrastructure.chat_db import init_chat_db
 from src.infrastructure.index_db import connect_index, ensure_index_embedding_model
 from src.infrastructure.llm_provider import LlmProvider, create_llm_provider
+from src.infrastructure.quiz_db import open_quiz_db
+from src.infrastructure.repositories.quiz_repository import SqliteQuizRepository
 from src.infrastructure.repositories.thread_repository import SqliteThreadRepository
 from src.infrastructure.retrieval.sqlite_retriever import (
     SqliteKeywordRetriever,
@@ -106,7 +109,10 @@ def create_app(
     chat_conn = init_chat_db(Path(settings.chat_db_path))
 
     # インフラ層の構築
-    catalog_service = CatalogQueryService(_index_conn, public_base_url=settings.public_base_url)
+    quiz_repo = SqliteQuizRepository(open_quiz_db(Path(settings.quiz_db_path)))
+    catalog_service = CatalogQueryService(
+        _index_conn, public_base_url=settings.public_base_url, quizzes=quiz_repo
+    )
     thread_repo = SqliteThreadRepository(chat_conn)
     trace_log = build_trace_log(settings)
 
@@ -196,6 +202,8 @@ def create_app(
     app.state.catalog_service = catalog_service
     app.state.chat_use_case = use_case
     app.state.settings = settings
+    app.state.quiz_repo = quiz_repo
+    app.state.quiz_service = QuizService(quiz_repo)
     app.state.chat_conn = chat_conn
     app.state.index_conn = _index_conn
 

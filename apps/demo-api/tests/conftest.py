@@ -156,6 +156,12 @@ def write_fixture_materials(materials_dir: Path) -> None:
     (materials_dir / "prob.txt").write_text(PROB_TEXT, encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def _quiz_db_outside_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests that use the default settings away from the real data/quiz.sqlite"""
+    monkeypatch.setenv("QUIZ_DB_PATH", str(tmp_path / "quiz.sqlite"))
+
+
 @pytest.fixture
 def materials_dir(tmp_path: Path) -> Path:
     path = tmp_path / "materials"

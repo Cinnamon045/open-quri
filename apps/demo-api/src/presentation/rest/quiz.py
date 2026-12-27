@@ -1,80 +1,159 @@
-"""クイズ API スタブ
+"""Quiz API
 
-open-quri ではクイズ出題機能を実装しない。
-契約互換のためスタブ応答を返す。
+Quizzes are written beforehand by scripts/quizzes.py. No request here calls a model.
 """
 
+import asyncio
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from py_models import (
     QuizProgressResponse,
+    QuizQuestionItem,
     QuizSessionListItem,
+    QuizSessionResponse,
     QuizSummaryResponse,
+    ReportQuizQuestionRequest,
+    SetTopicConfidenceRequest,
+    SetTranslationProblemRequest,
     SubmitQuizRequest,
+)
+
+from src.application.quiz_taking import InvalidQuizAnswersError, QuizNotReadyError
+from src.presentation.rest.dependencies import (
+    CatalogServiceDep,
+    QuizRepoDep,
+    QuizServiceDep,
+    ThreadRepoDep,
 )
 
 router = APIRouter(tags=["quiz"])
 
-_NOT_ENOUGH_QUESTIONS = (
-    "published な問題が 10 問未満です（open-quri ではクイズ出題機能を提供していません）"
-)
+_LECTURE_QUIZ = "/v1/courses/{course_slug}/lectures/{lecture_slug}/quiz"
+
+
+async def _require_course(course_slug: str, catalog: CatalogServiceDep) -> None:
+    if await catalog.get_course(course_slug) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Course not found: {course_slug}")
+
+
+async def _require_lecture(course_slug: str, lecture_slug: str, catalog: CatalogServiceDep) -> None:
+    if await catalog.get_lecture(course_slug, lecture_slug) is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, f"Lecture not found: {course_slug}/{lecture_slug}"
+        )
+
+
+def _or_404(found: bool, what: str) -> Response:
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{what} not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(
-    "/v1/courses/{course_slug}/lectures/{lecture_slug}/quiz/questions",
+    f"{_LECTURE_QUIZ}/questions",
+    dependencies=[Depends(_require_lecture)],
+    response_model_exclude_none=True,
 )
-async def fetch_quiz_questions(course_slug: str, lecture_slug: str) -> None:
-    """理解度チェック用問題取得（スタブ: published < 10 のため 422）"""
-    raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        detail=_NOT_ENOUGH_QUESTIONS,
-    )
+async def fetch_quiz_questions(
+    course_slug: str,
+    lecture_slug: str,
+    quiz: QuizServiceDep,
+    thread_repo: ThreadRepoDep,
+    quiz_locale: Annotated[str | None, Query(pattern="^[a-z]{2}$")] = None,
+) -> list[QuizQuestionItem]:
+    locale = quiz_locale or await thread_repo.get_display_locale()
+    try:
+        return await asyncio.to_thread(quiz.questions, course_slug, lecture_slug, locale)
+    except QuizNotReadyError as e:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "This lecture has no quiz yet"
+        ) from e
 
 
 @router.post(
-    "/v1/courses/{course_slug}/lectures/{lecture_slug}/quiz/sessions",
-    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+    f"{_LECTURE_QUIZ}/sessions",
+    status_code=status.HTTP_201_CREATED,
+    response_model_exclude_none=True,
+    dependencies=[Depends(_require_lecture)],
 )
 async def submit_quiz_session(
-    course_slug: str, lecture_slug: str, request: SubmitQuizRequest
-) -> None:
-    """理解度チェック回答送信（スタブ: 422）"""
-    raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        detail=_NOT_ENOUGH_QUESTIONS,
+    course_slug: str,
+    lecture_slug: str,
+    request: SubmitQuizRequest,
+    quiz: QuizServiceDep,
+    thread_repo: ThreadRepoDep,
+) -> QuizSessionResponse:
+    locale = (
+        request.quiz_locale.root if request.quiz_locale else await thread_repo.get_display_locale()
+    )
+    try:
+        return await asyncio.to_thread(
+            quiz.submit, course_slug, lecture_slug, locale, request.answers
+        )
+    except InvalidQuizAnswersError as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from e
+
+
+@router.get(f"{_LECTURE_QUIZ}/my-sessions", dependencies=[Depends(_require_lecture)])
+async def list_my_quiz_sessions(
+    course_slug: str, lecture_slug: str, repo: QuizRepoDep
+) -> list[QuizSessionListItem]:
+    return await asyncio.to_thread(repo.sessions, course_slug, lecture_slug)
+
+
+@router.get(f"{_LECTURE_QUIZ}/summary", dependencies=[Depends(_require_lecture)])
+async def get_quiz_summary(
+    course_slug: str, lecture_slug: str, quiz: QuizServiceDep
+) -> QuizSummaryResponse:
+    return await asyncio.to_thread(quiz.summary, course_slug, lecture_slug)
+
+
+@router.get("/v1/quiz/my-sessions/{session_id}", response_model_exclude_none=True)
+async def get_my_quiz_session_result(session_id: UUID, quiz: QuizServiceDep) -> QuizSessionResponse:
+    result = await asyncio.to_thread(quiz.session, session_id)
+    if result is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Session not found: {session_id}")
+    return result
+
+
+@router.get(
+    "/v1/courses/{course_slug}/quiz/my-progress",
+    dependencies=[Depends(_require_course)],
+    response_model_exclude_none=True,
+)
+async def get_my_quiz_progress(course_slug: str, repo: QuizRepoDep) -> QuizProgressResponse:
+    """The evidence only. The dashboard works out the results from it."""
+    return QuizProgressResponse(
+        answers=await asyncio.to_thread(repo.recorded_answers, course_slug),
+        topic_confidences=await asyncio.to_thread(repo.confidences, course_slug),
     )
 
 
-@router.get("/v1/courses/{course_slug}/lectures/{lecture_slug}/quiz/my-sessions")
-async def list_my_quiz_sessions(course_slug: str, lecture_slug: str) -> list[QuizSessionListItem]:
-    """受験履歴一覧（スタブ: 空リスト）"""
-    return []
-
-
-@router.get("/v1/quiz/my-sessions/{session_id}")
-async def get_my_quiz_session_result(session_id: UUID) -> None:
-    """受験結果取得（スタブ: 404）"""
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Session not found: {session_id}",
+@router.put("/v1/quiz/my-answers/{answer_id}/translation-problem", status_code=204)
+async def set_quiz_answer_translation_problem(
+    answer_id: UUID, request: SetTranslationProblemRequest, repo: QuizRepoDep
+) -> Response:
+    found = await asyncio.to_thread(
+        repo.set_translation_problem, answer_id, request.has_translation_problem
     )
+    return _or_404(found, "Answer")
 
 
-@router.get("/v1/courses/{course_slug}/lectures/{lecture_slug}/quiz/summary")
-async def get_quiz_summary(course_slug: str, lecture_slug: str) -> QuizSummaryResponse:
-    """受験サマリ（スタブ: 未受験状態）"""
-    return QuizSummaryResponse(
-        best_score=None,
-        best_total_questions=None,
-        latest_score=None,
-        latest_total_questions=None,
-        attempt_count=0,
-        topic_scores=[],
+@router.put("/v1/quiz/questions/{question_id}/my-report", status_code=204)
+async def report_quiz_question(
+    question_id: UUID, request: ReportQuizQuestionRequest, repo: QuizRepoDep
+) -> Response:
+    found = await asyncio.to_thread(repo.report_question, question_id, request.reason.value)
+    return _or_404(found, "Question")
+
+
+@router.put("/v1/courses/{course_slug}/topics/{topic_slug}/my-confidence", status_code=204)
+async def set_my_topic_confidence(
+    course_slug: str, topic_slug: str, request: SetTopicConfidenceRequest, repo: QuizRepoDep
+) -> Response:
+    found = await asyncio.to_thread(
+        repo.set_confidence, course_slug, topic_slug, request.confidence.value
     )
-
-
-@router.get("/v1/courses/{course_slug}/quiz/my-progress")
-async def get_my_quiz_progress(course_slug: str) -> QuizProgressResponse:
-    """Progress evidence (stub: this server cannot record quiz answers yet)"""
-    return QuizProgressResponse(answers=[], topic_confidences=[])
+    return _or_404(found, "Topic")
