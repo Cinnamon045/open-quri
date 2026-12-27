@@ -1,6 +1,8 @@
 import { http, HttpResponse, delay } from 'msw'
+import type { components } from '@quri/contracts/types'
 
 import { isLocale } from '@/stores/localeStore'
+import { findQuizSession, listQuizSessions, saveQuizSession } from '../data/quizSessionStore'
 import { quizTranslations, type QuizTranslationRows } from '../data/quizTranslations'
 import { resolveLocalizedSelection, type Localized } from './users'
 
@@ -60,7 +62,7 @@ const mockQuizQuestions: Array<{
   topics: Array<{ slug: string; names: Array<{ locale: string; name: string }> }>
 }> = [
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000001',
     translations: quizTranslations.transformerParallel,
     texts: {
       ja: 'Transformerアーキテクチャは、RNNと異なり並列計算が可能である。',
@@ -76,7 +78,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.transformer],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000002',
     translations: quizTranslations.gptEncoderOnly,
     texts: {
       ja: 'GPTシリーズはEncoder-only Transformerを採用している。',
@@ -91,7 +93,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.llm],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000003',
     translations: quizTranslations.selfAttention,
     texts: {
       ja: 'Self-Attentionでは、入力シーケンス内の各トークンが他のすべてのトークンと関連性を計算する。',
@@ -102,7 +104,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.transformer],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000004',
     translations: quizTranslations.bertDirection,
     texts: {
       ja: 'BERTは左から右へ一方向にトークンを処理するモデルである。',
@@ -113,7 +115,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.llm],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000005',
     translations: quizTranslations.fineTuning,
     // ja のみ: en 表示時は ja 本文にフォールバックする。
     texts: {
@@ -124,7 +126,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.training],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000006',
     translations: quizTranslations.rlhf,
     texts: {
       ja: 'RLHF（人間のフィードバックによる強化学習）は、LLMの出力を人間の好みに合わせるために用いられる。',
@@ -135,7 +137,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.training],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000007',
     translations: quizTranslations.rag,
     texts: {
       ja: 'RAG（検索拡張生成）は、外部知識ベースを参照せずに回答を生成する手法である。',
@@ -146,7 +148,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.prompting],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000008',
     translations: quizTranslations.bpe,
     texts: {
       ja: 'BPE（バイトペアエンコーディング）はサブワード単位でテキストをトークン化する手法である。',
@@ -157,7 +159,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.transformer],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000009',
     translations: quizTranslations.chainOfThought,
     texts: {
       ja: 'Chain-of-Thought（CoT）プロンプティングは、LLMが段階的に推論するよう促す技法である。',
@@ -168,7 +170,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.prompting],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000010',
     translations: quizTranslations.positionalEncoding,
     // en のみ: ja 表示時は en 本文にフォールバックする。
     texts: {
@@ -179,7 +181,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.transformer],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000011',
     translations: quizTranslations.lora,
     texts: {
       ja: 'LoRA（Low-Rank Adaptation）は、モデル全体ではなく少数のパラメータを追加・更新することでファインチューニングを効率化する手法である。',
@@ -190,7 +192,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.training],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000012',
     translations: quizTranslations.hallucination,
     texts: {
       ja: 'ハルシネーション（Hallucination）とは、LLMが事実と異なる情報を自信を持って生成する現象を指す。',
@@ -201,7 +203,7 @@ const mockQuizQuestions: Array<{
     topics: [topics.llm],
   },
   {
-    id: crypto.randomUUID(),
+    id: '00000000-0000-4000-8000-000000000013',
     translations: quizTranslations.fewShot,
     texts: {
       ja: 'Few-shotプロンプティングでは、モデルに少数の例示を与えることでタスクを説明する。',
@@ -212,6 +214,8 @@ const mockQuizQuestions: Array<{
     topics: [topics.prompting],
   },
 ]
+
+type QuizSessionResponse = components['schemas']['QuizSessionResponse']
 
 interface QuizAnswerInput {
   question_id: string
@@ -321,7 +325,7 @@ export const quizHandlers = [
   http.post(
     '/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/sessions',
     async ({ params, request }) => {
-      const { lectureSlug } = params as { courseSlug: string; lectureSlug: string }
+      const { courseSlug, lectureSlug } = params as { courseSlug: string; lectureSlug: string }
       await delay(300)
 
       // 404: 存在しない講義
@@ -400,17 +404,17 @@ export const quizHandlers = [
         })
       )
 
-      return HttpResponse.json(
-        {
-          session_id: crypto.randomUUID(),
-          score,
-          total_questions: 10,
-          total_elapsed_ms: totalElapsedMs,
-          answers,
-          topic_scores: topicScores,
-        },
-        { status: 201 }
-      )
+      const result = {
+        session_id: crypto.randomUUID(),
+        score,
+        total_questions: 10,
+        total_elapsed_ms: totalElapsedMs,
+        answers,
+        topic_scores: topicScores,
+      } as QuizSessionResponse
+      saveQuizSession(courseSlug, lectureSlug, result)
+
+      return HttpResponse.json(result, { status: 201 })
     }
   ),
 
@@ -428,6 +432,9 @@ export const quizHandlers = [
     if (sessionId === 'other-user-session') {
       return HttpResponse.json({ detail: 'Forbidden' }, { status: 403 })
     }
+
+    const stored = findQuizSession(sessionId)
+    if (stored) return HttpResponse.json(stored.result)
 
     // 履歴の正解は各問題の定義から取り、回答の正誤だけを順序で変える
     const mockAnswers = mockQuizQuestions.slice(0, 10).map((question, index) => {
@@ -480,11 +487,24 @@ export const quizHandlers = [
 
   // 受験履歴一覧
   http.get('/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/my-sessions', async ({ params }) => {
-    const { lectureSlug } = params as { courseSlug: string; lectureSlug: string }
+    const { courseSlug, lectureSlug } = params as { courseSlug: string; lectureSlug: string }
     await delay(200)
 
     if (lectureSlug === 'not-found-lecture') {
       return HttpResponse.json({ detail: 'Lecture not found' }, { status: 404 })
+    }
+
+    // Quizzes taken in this browser replace the sample history
+    const taken = listQuizSessions(courseSlug, lectureSlug)
+    if (taken.length > 0) {
+      return HttpResponse.json(
+        [...taken].reverse().map(({ result, submittedAt }) => ({
+          session_id: result.session_id,
+          score: result.score,
+          total_questions: result.total_questions,
+          created_at: submittedAt,
+        }))
+      )
     }
 
     return HttpResponse.json([
@@ -505,11 +525,25 @@ export const quizHandlers = [
 
   // クイズサマリー
   http.get('/v1/courses/:courseSlug/lectures/:lectureSlug/quiz/summary', async ({ params }) => {
-    const { lectureSlug } = params as { courseSlug: string; lectureSlug: string }
+    const { courseSlug, lectureSlug } = params as { courseSlug: string; lectureSlug: string }
     await delay(200)
 
     if (lectureSlug === 'not-found-lecture') {
       return HttpResponse.json({ detail: 'Lecture not found' }, { status: 404 })
+    }
+
+    const taken = listQuizSessions(courseSlug, lectureSlug).map(({ result }) => result)
+    const latest = taken.at(-1)
+    if (latest) {
+      const best = taken.reduce((a, b) => (b.score > a.score ? b : a))
+      return HttpResponse.json({
+        best_score: best.score,
+        best_total_questions: best.total_questions,
+        latest_score: latest.score,
+        latest_total_questions: latest.total_questions,
+        attempt_count: taken.length,
+        topic_scores: best.topic_scores,
+      })
     }
 
     if (lectureSlug === 'no-quiz-lecture' || lectureSlug !== 'lecture-01') {

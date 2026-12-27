@@ -65,6 +65,7 @@ export type QuizView =
       result: QuizResultData
       onRetry: () => void
       onBack: () => void
+      onViewProgress: () => void
     }
 
 export type QuizScreenProps = {
@@ -124,7 +125,14 @@ function QuizScreenContent({ view }: { view: QuizView }) {
     case 'submitError':
       return null
     case 'result':
-      return <QuizResultScreen result={view.result} onRetry={view.onRetry} onBack={view.onBack} />
+      return (
+        <QuizResultScreen
+          result={view.result}
+          onRetry={view.onRetry}
+          onBack={view.onBack}
+          onViewProgress={view.onViewProgress}
+        />
+      )
   }
 }
 

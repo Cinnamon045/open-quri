@@ -188,6 +188,11 @@ function CourseContent({ courseSlug }: { courseSlug: string }) {
       onPromptSuggestionClick={handleSubmit}
       onChatClick={(chat) => navigate(`/chat/${chat.id}`)}
       onRenameChat={(chat, title) => renameThread(chat.id, title)}
+      onProgressClick={
+        course?.quiz_disabled === true
+          ? undefined
+          : () => navigate(`/courses/${courseSlug}/progress`)
+      }
       onLectureClick={(lecture) => navigate(`/courses/${courseSlug}/lectures/${lecture.slug}`)}
       onMaterialClick={handleMaterialClick}
       onLinkMaterialClick={handleLinkMaterialClick}

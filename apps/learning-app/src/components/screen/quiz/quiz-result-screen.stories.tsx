@@ -10,6 +10,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     onRetry: () => alert('もう一度チェックする'),
+    onViewProgress: () => alert('学習の進み具合'),
     onBack: () => alert('講義に戻る'),
   },
   decorators: [

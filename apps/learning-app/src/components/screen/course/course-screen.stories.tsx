@@ -15,7 +15,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   // 教材カードは onMaterialClick の有無で button / div が変わるので、本番と同じく渡しておく
-  args: { onMaterialClick: fn() },
+  args: { onMaterialClick: fn(), onProgressClick: fn() },
   decorators: [
     (Story) => {
       const [sidebarOpen, setSidebarOpen] = useState(true)

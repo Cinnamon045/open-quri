@@ -42,6 +42,7 @@ function QuizResultDetailContent({
       result={data}
       onBack={() => navigate(lectureUrl)}
       onRetry={() => navigate(quizUrl)}
+      onViewProgress={() => navigate(`/courses/${courseSlug}/progress`)}
     />
   )
 }

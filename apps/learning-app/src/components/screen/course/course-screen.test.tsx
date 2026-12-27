@@ -17,6 +17,16 @@ const materials: CourseMaterialItem[] = [
 ]
 
 describe('CourseScreen', () => {
+  it('opens the learner progress, and hides the link when the course has no quizzes', async () => {
+    const onProgressClick = vi.fn()
+    const { rerender } = render(<CourseScreen title="AI" onProgressClick={onProgressClick} />)
+    await userEvent.click(screen.getByRole('button', { name: '学習の進み具合' }))
+    expect(onProgressClick).toHaveBeenCalledTimes(1)
+
+    rerender(<CourseScreen title="AI" />)
+    expect(screen.queryByRole('button', { name: '学習の進み具合' })).not.toBeInTheDocument()
+  })
+
   it('旧 API のコース言語が不明な場合は本文を自動判定する', () => {
     render(
       <CourseScreen

@@ -40,9 +40,15 @@ interface QuizResultScreenProps {
   result: QuizResultData
   onRetry: () => void
   onBack: () => void
+  onViewProgress: () => void
 }
 
-export default function QuizResultScreen({ result, onRetry, onBack }: QuizResultScreenProps) {
+export default function QuizResultScreen({
+  result,
+  onRetry,
+  onBack,
+  onViewProgress,
+}: QuizResultScreenProps) {
   const t = useTranslation()
   // トピック名は UI 文言とは別に、設定された display locale で解決する。
   const locale = useLocaleStore((s) => s.locale)
@@ -76,6 +82,10 @@ export default function QuizResultScreen({ result, onRetry, onBack }: QuizResult
             {t('quiz_result_retry_button')}
           </Button>
         </div>
+
+        <Button variant="outline" size="sm" className="w-full" onClick={onViewProgress}>
+          {t('progress_open_button')}
+        </Button>
 
         <div className="space-y-4">
           <p className="mb-2 text-xs font-medium text-muted-foreground">

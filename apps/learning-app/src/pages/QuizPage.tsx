@@ -192,6 +192,9 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
       reset()
       resetQuizSessionCorrelationId()
       setSessionResult(data)
+      void queryClient.invalidateQueries({
+        queryKey: ['get', '/v1/courses/{course_slug}/quiz/my-progress'],
+      })
       setPhase('result')
     } catch {
       setSubmitError({
@@ -256,6 +259,7 @@ function QuizContent({ courseSlug, lectureSlug }: QuizContentProps) {
       result: sessionResult,
       onRetry: handleRetry,
       onBack: handleBackToLecture,
+      onViewProgress: () => navigate(`${coursePageUrl}/progress`),
     }
     onClose = () => navigate(lecturePageUrl)
   } else if (phase === 'submitting' && submitError) {

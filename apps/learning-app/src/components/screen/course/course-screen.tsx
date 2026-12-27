@@ -1,4 +1,5 @@
-import { Info } from 'lucide-react'
+import { ChartNoAxesColumn, Info } from 'lucide-react'
+import { Button } from '@quri/ui/button'
 import type { PromptInputContextItem } from '@/components/ui/prompt-input'
 import { useTranslation } from '@/i18n/messages'
 import { getContentLocaleAttributes } from '@/lib/content-locale'
@@ -64,6 +65,8 @@ export type CourseScreenProps = {
   /** チャット履歴クリック時のコールバック */
   onChatClick?: (chat: ChatHistoryItem) => void
   onRenameChat?: (chat: ChatHistoryItem, title: string) => void | Promise<void>
+  /** Opens the learner's own progress. Omitted when the course has no quizzes. */
+  onProgressClick?: () => void
   /** 講義クリック時のコールバック */
   onLectureClick?: (lecture: CourseLectureItem) => void
   /** ファイル教材クリック時のコールバック */
@@ -113,6 +116,12 @@ export function CourseScreen(props: Readonly<CourseScreenProps>) {
           >
             {title}
           </h1>
+          {props.onProgressClick && (
+            <Button variant="ghost" size="sm" onClick={props.onProgressClick}>
+              <ChartNoAxesColumn className="size-4" aria-hidden="true" />
+              {t('progress_open_button')}
+            </Button>
+          )}
         </div>
 
         {/* 提供終了の案内 */}

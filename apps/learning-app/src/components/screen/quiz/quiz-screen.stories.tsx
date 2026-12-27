@@ -378,6 +378,7 @@ export const ResultScreen: Story = {
         },
         onRetry: () => alert('もう一度受ける'),
         onBack: () => alert('講義に戻る'),
+        onViewProgress: () => alert('学習の進み具合'),
       }}
     />
   ),

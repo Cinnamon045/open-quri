@@ -71,26 +71,54 @@ const mockResult: QuizSessionResponse = {
 
 describe('QuizResultScreen', () => {
   it('スコアがパーセンテージで表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('70%')).toBeInTheDocument()
     expect(screen.getByText('7問正解 / 10問中')).toBeInTheDocument()
   })
 
   it('自己確認であることを示す「理解度チェックの結果」見出しを表示する', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('理解度チェックの結果')).toBeInTheDocument()
   })
 
   it('合計応答時間が表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText(/合計時間: 0:35/)).toBeInTheDocument()
   })
 
   it('トピック別の正答率が日本語名で表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     // ResultSummary はトピック名を日本語ローカライズ名で表示する
     expect(screen.getAllByText('ニューラルネットワーク').length).toBeGreaterThanOrEqual(1)
@@ -100,7 +128,14 @@ describe('QuizResultScreen', () => {
   })
 
   it('各回答カードが表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('問題1のテキスト')).toBeInTheDocument()
     expect(screen.getByText('問題2のテキスト')).toBeInTheDocument()
@@ -112,7 +147,14 @@ describe('QuizResultScreen', () => {
 
   it('「もう一度チェックする」ボタンで onRetry が呼ばれる', () => {
     const onRetry = vi.fn()
-    render(<QuizResultScreen result={mockResult} onRetry={onRetry} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={onRetry}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     fireEvent.click(screen.getAllByRole('button', { name: 'もう一度チェックする' })[0])
 
@@ -121,7 +163,14 @@ describe('QuizResultScreen', () => {
 
   it('「講義に戻る」ボタンで onBack が呼ばれる', () => {
     const onBack = vi.fn()
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={onBack} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={onBack}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     fireEvent.click(screen.getAllByRole('button', { name: '講義に戻る' })[0])
 
@@ -129,13 +178,27 @@ describe('QuizResultScreen', () => {
   })
 
   it('解説のある問題の本文が結果画面に表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('解説テキスト1')).toBeInTheDocument()
   })
 
   it('スキップ問題でも explanation が string なら本文が表示される', () => {
-    render(<QuizResultScreen result={mockResult} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('スキップ問題の解説')).toBeInTheDocument()
   })
@@ -162,7 +225,14 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
       },
     ])
 
-    render(<QuizResultScreen result={result} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={result}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('Transformer Architecture')).toBeInTheDocument()
     expect(screen.queryByText('Transformerアーキテクチャ')).toBeNull()
@@ -179,7 +249,14 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
       },
     ])
 
-    render(<QuizResultScreen result={result} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={result}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     // en 名が無いので ja 名にフォールバック。slug は露出しない。
     expect(screen.getByText('モデル評価')).toBeInTheDocument()
@@ -198,7 +275,14 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
       },
     ])
 
-    render(<QuizResultScreen result={result} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={result}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     expect(screen.getByText('AI Safety')).toBeInTheDocument()
     expect(screen.queryByText('ai-safety')).toBeNull()
@@ -222,7 +306,14 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
       },
     ])
 
-    render(<QuizResultScreen result={result} onRetry={vi.fn()} onBack={vi.fn()} />)
+    render(
+      <QuizResultScreen
+        result={result}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={vi.fn()}
+      />
+    )
 
     // 正常 topic は表示される
     expect(screen.getByText('Transformerアーキテクチャ')).toBeInTheDocument()
@@ -232,5 +323,19 @@ describe('QuizResultScreen トピック名の locale 解決', () => {
     expect(screen.queryByText(/0\/1/)).toBeNull()
     // resolveTopicName が null 時に ops 警告を出している
     expect(warnSpy).toHaveBeenCalled()
+  })
+
+  it('opens the learner progress', () => {
+    const onViewProgress = vi.fn()
+    render(
+      <QuizResultScreen
+        result={mockResult}
+        onRetry={vi.fn()}
+        onBack={vi.fn()}
+        onViewProgress={onViewProgress}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: '学習の進み具合' }))
+    expect(onViewProgress).toHaveBeenCalledTimes(1)
   })
 })

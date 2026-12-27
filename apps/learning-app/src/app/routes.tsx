@@ -9,6 +9,7 @@ import ChangelogPage from '@/pages/ChangelogPage'
 import CoursePage from '@/pages/CoursePage'
 import LecturePage from '@/pages/LecturePage'
 import MaterialPage from '@/pages/MaterialPage'
+import ProgressPage from '@/pages/ProgressPage'
 import QuizPage from '@/pages/QuizPage'
 import QuizResultDetailPage from '@/pages/QuizResultDetailPage'
 import ErrorFallback from '@/components/ErrorFallback'
@@ -63,6 +64,7 @@ export default function AppRoutes() {
         <Route path="/courses" element={<CourseRedirectWithSuspense />} />
         <Route path="/chat/:threadId" element={<ChatPage />} />
         <Route path="/courses/:courseSlug" element={<CoursePage />} />
+        <Route path="/courses/:courseSlug/progress" element={<ProgressPage />} />
         <Route path="/courses/:courseSlug/lectures/:lectureSlug" element={<LecturePage />} />
         <Route
           path="/courses/:courseSlug/lectures/:lectureSlug/results"
